@@ -22,17 +22,22 @@ function getStripeInstance(secretKey) {
 exports.createServicePayment = async (req, res) => {
   try {
     const {
+      booking_id,
       email,
       fare,
       mobile,
       company_id,
       subsidiary_id,
       currency = "gbp",
-      tax_code = "txcd_20030000",
     } = req.body;
 
+    console.log(
+      "🚀 INCOMING ADD PAYMENT BODY:",
+      JSON.stringify(req.body, null, 2),
+    );
+
     const companyId = Number(company_id);
-    const subsidiaryId = subsidiary_id ? Number(subsidiary_id) : null;
+    const bookingId = booking_id ? Number(booking_id) : null;
     const numericFare = Number(fare);
 
     if (!companyId || Number.isNaN(companyId)) {
@@ -49,6 +54,7 @@ exports.createServicePayment = async (req, res) => {
 
     const stripe = getStripeInstance(config.stripe_secret_key);
 
+    // Customer find ya create karein
     let stripeCustomerId = null;
     if (email && String(email).trim()) {
       const cleanEmail = String(email).trim();
@@ -65,54 +71,61 @@ exports.createServicePayment = async (req, res) => {
           phone: mobile ? String(mobile).trim() : undefined,
           metadata: {
             company_id: String(companyId),
-            subsidiary_id: subsidiaryId ? String(subsidiaryId) : "",
+            subsidiary_id: subsidiary_id ? String(subsidiary_id) : "",
           },
         });
         stripeCustomerId = customer.id;
       }
     }
 
+    // Agar booking_id aayi hai to pehle hi stripe_customer_id link kar dein
+    if (bookingId && stripeCustomerId) {
+      await BookingModel.attachStripeCustomer(bookingId, companyId, stripeCustomerId);
+    }
 
     const unitAmount = Math.round(numericFare * 100);
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      managed_payments: { enabled: false },
       allowed_payment_method_types: ["card"],
       customer: stripeCustomerId || undefined,
-      customer_email: !stripeCustomerId && email ? String(email).trim() : undefined,
+      customer_email: !stripeCustomerId && email ? email.trim() : undefined,
       line_items: [
         {
           price_data: {
-            currency: String(currency).toLowerCase(),
+            currency: currency.toLowerCase(),
             product_data: {
-              name: "Service Booking Fare",
-              tax_code: String(tax_code).trim(),
+              name: bookingId ? `Booking #${bookingId} Fare` : "Service Booking Fare",
             },
             unit_amount: unitAmount,
           },
           quantity: 1,
         },
       ],
+      // PaymentIntent mein bhi metadata pass karein
       payment_intent_data: {
         metadata: {
           company_id: String(companyId),
-          subsidiary_id: subsidiaryId ? String(subsidiaryId) : "",
+          subsidiary_id: subsidiary_id ? String(subsidiary_id) : "",
+          booking_id: bookingId ? String(bookingId) : "",
         },
       },
       metadata: {
         company_id: String(companyId),
-        subsidiary_id: subsidiaryId ? String(subsidiaryId) : "",
-        mobile: mobile ? String(mobile).trim() : "",
+        subsidiary_id: subsidiary_id ? String(subsidiary_id) : "",
+        booking_id: bookingId ? String(bookingId) : "",
+        mobile: mobile ? String(mobile) : "",
       },
-      success_url: "https://nexustechgroupz.co.uk/",
-      cancel_url: "https://nexustechgroupz.co.uk/",
+      success_url: "https://cabflow.co.uk/",
+      cancel_url: "https://cabflow.co.uk/",
+    //   success_url: "https://www.mycabify.co.uk/payment-success?session_id={CHECKOUT_SESSION_ID}",
+    //   cancel_url: "https://www.mycabify.co.uk/payment-cancel",
     });
-
 
     return res.status(200).json({
       status: true,
       url: session.url,
-      checkout_session_id: session.id,
       stripe_customer_id: stripeCustomerId,
       payment_intent: session.payment_intent || null,
     });
@@ -125,17 +138,18 @@ exports.createServicePayment = async (req, res) => {
   }
 };
 
+
 // ---------------------------------------------------------
 // 2. STRIPE WEBHOOK (/webhook/stripe/:companyId)
 // ---------------------------------------------------------
 exports.handleStripeWebhook = async (req, res) => {
   const companyId = Number(req.params.companyId);
   const signature = req.headers["stripe-signature"];
+  console.log("🔔 Stripe webhook hit for companyId:", companyId, "hasSig:", Boolean(signature));
 
   if (!companyId || Number.isNaN(companyId)) {
     return res.status(400).json({ status: false, message: "Invalid companyId in webhook URL." });
   }
-
 
   try {
     const config = await CompanyConfig.getStripeConfigByCompanyId(companyId);
@@ -156,49 +170,44 @@ exports.handleStripeWebhook = async (req, res) => {
       return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
-
     if (event.type === "checkout.session.completed") {
       const session = event.data.object;
 
       if (session.payment_status === "paid") {
-        const bookingId = Number(session.metadata?.booking_id);
+        const bookingId = session.metadata?.booking_id ? Number(session.metadata.booking_id) : null;
         const stripeCustomerId =
           typeof session.customer === "string" ? session.customer : session.customer?.id || null;
         const stripePaymentId =
           typeof session.payment_intent === "string" ? session.payment_intent : session.id;
 
-        if (bookingId) {
-          const updatedBooking = await BookingModel.markBookingAsPaid({
-            bookingId,
-            companyId,
-            stripeCustomerId,
-            stripePaymentId,
-            paidPaymentTypeId: 4, // "credit card paid"
-          });
+        const updatedBooking = await BookingModel.markBookingAsPaid({
+          bookingId,
+          companyId,
+          stripeCustomerId,
+          stripePaymentId,
+          paidPaymentTypeId: 4, // "credit card paid"
+        });
 
-          if (updatedBooking && updatedBooking.driver_id) {
-            const payload = {
-              type: "BOOKING_PAYMENT_RECEIVED",
+        if (updatedBooking && updatedBooking.driver_id) {
+          const payload = {
+            type: "BOOKING_PAYMENT_RECEIVED",
             booking_id: updatedBooking.id,
-              reference_number: updatedBooking.reference_number,
+            reference_number: updatedBooking.reference_number,
             driver_id: updatedBooking.driver_id,
-              amount: updatedBooking.total_charges || updatedBooking.fares,
+            amount: updatedBooking.total_charges || updatedBooking.fares,
             payment_type_id: updatedBooking.payment_type_id,
-              stripe_customer_id: updatedBooking.stripe_customer_id,
+            invoice_status: updatedBooking.invoice_status,
+            stripe_customer_id: updatedBooking.stripe_customer_id,
             stripe_payment_id: updatedBooking.stripe_payment_id,
             message: `Payment received for Booking #${updatedBooking.reference_number || updatedBooking.id}`,
           };
 
           await Promise.allSettled([
             sendPaymentDoneNotification(updatedBooking.driver_id, payload),
-            ]);
-          }
-
+          ]);
         }
-
       }
     }
-
 
     return res.status(200).json({ received: true });
   } catch (error) {

@@ -239,11 +239,11 @@ exports.getByCompanyId = async (companyId) => {
   return rows[0] || null;
 };
 
- // ---------------------------------------------------------
- // GET STRIPE CONFIGURATION BY COMPANY ID
- // ---------------------------------------------------------
- exports.getStripeConfigByCompanyId = async (companyId) => {
-   const query = `
+// ---------------------------------------------------------
+// GET STRIPE CONFIGURATION BY COMPANY ID
+// ---------------------------------------------------------
+exports.getStripeConfigByCompanyId = async (companyId) => {
+  const query = `
     SELECT
       id,
       company_id,
@@ -258,7 +258,6 @@ exports.getByCompanyId = async (companyId) => {
     ORDER BY id ASC
     LIMIT 1
   `;
-   const { rows } = await pool.query(query, [companyId]);
-    return rows[0] || null;
- };
- 
+  const { rows } = await pool.query(query, [companyId]);
+  return rows[0] || null;
+};

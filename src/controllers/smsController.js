@@ -50,4 +50,7 @@ async function getMessages(req, res) {
   }
 }
 
-module.exports = { sendSMS, getMessages };
+module.exports = {
+  sendSMS,
+  getMessages
+};

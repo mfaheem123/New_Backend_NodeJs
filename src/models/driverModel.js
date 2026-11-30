@@ -383,105 +383,105 @@ const Driver = {
       // Prepare private vehicle data if applicable
       let vehicle = rawVehicle
         ? {
-            ...rawVehicle,
-            driver_id: driverId,
-            licence_number: mergeValue(
-              rawVehicle.licence_number,
-              driver.licence_number,
-            ),
-            licence_expiry: mergeValue(
-              rawVehicle.licence_expiry,
-              driver.licence_expiry,
-            ),
-            licence_expiry_time: mergeValue(
-              rawVehicle.licence_expiry_time,
-              driver.licence_expiry_time,
-            ),
-            phc_driver_number: mergeValue(
-              rawVehicle.phc_driver_number,
-              driver.phc_driver_number,
-            ),
-            phc_driver_expiry: mergeValue(
-              rawVehicle.phc_driver_expiry,
-              driver.phc_driver_expiry,
-            ),
-            phc_driver_expiry_time: mergeValue(
-              rawVehicle.phc_driver_expiry_time,
-              driver.phc_driver_expiry_time,
-            ),
-            mot_number: mergeValue(rawVehicle.mot_number, driver.mot_number),
-            mot_expiry: mergeValue(rawVehicle.mot_expiry, driver.mot_expiry),
-            mot2_number: mergeValue(rawVehicle.mot2_number, driver.mot2_number),
-            mot2_expiry: mergeValue(rawVehicle.mot2_expiry, driver.mot2_expiry),
-            insurance_number: mergeValue(
-              rawVehicle.insurance_number,
-              driver.insurance_number,
-            ),
-            insurance_expiry: mergeValue(
-              rawVehicle.insurance_expiry,
-              driver.insurance_expiry,
-            ),
-            phc_vehicle_number: mergeValue(
-              rawVehicle.phc_vehicle_number,
-              driver.phc_vehicle_number,
-            ),
-            phc_vehicle_expiry: mergeValue(
-              rawVehicle.phc_vehicle_expiry,
-              driver.phc_vehicle_expiry,
-            ),
-            road_tax_number: mergeValue(
-              rawVehicle.road_tax_number,
-              driver.road_tax_number,
-            ),
-            road_tax_expiry: mergeValue(
-              rawVehicle.road_tax_expiry,
-              driver.road_tax_expiry,
-            ),
-            rental_agreement_number: mergeValue(
-              rawVehicle.rental_agreement_number,
-              driver.rental_agreement_number,
-            ),
-            rental_agreement_expiry: mergeValue(
-              rawVehicle.rental_agreement_expiry,
-              driver.rental_agreement_expiry,
-            ),
-            v5_registration_number: mergeValue(
-              rawVehicle.v5_registration_number,
-              driver.v5_registration_number,
-            ),
-            v5_registration_expiry: mergeValue(
-              rawVehicle.v5_registration_expiry,
-              driver.v5_registration_expiry,
-            ),
-            mot_expiry_time: mergeValue(
-              rawVehicle.mot_expiry_time,
-              driver.mot_expiry_time,
-            ),
-            mot2_expiry_time: mergeValue(
-              rawVehicle.mot2_expiry_time,
-              driver.mot2_expiry_time,
-            ),
-            insurance_expiry_time: mergeValue(
-              rawVehicle.insurance_expiry_time,
-              driver.insurance_expiry_time,
-            ),
-            phc_vehicle_expiry_time: mergeValue(
-              rawVehicle.phc_vehicle_expiry_time,
-              driver.phc_vehicle_expiry_time,
-            ),
-            road_tax_expiry_time: mergeValue(
-              rawVehicle.road_tax_expiry_time,
-              driver.road_tax_expiry_time,
-            ),
-            rental_agreement_expiry_time: mergeValue(
-              rawVehicle.rental_agreement_expiry_time,
-              driver.rental_agreement_expiry_time,
-            ),
-            v5_registration_expiry_time: mergeValue(
-              rawVehicle.v5_registration_expiry_time,
-              driver.v5_registration_expiry_time,
-            ),
-          }
+          ...rawVehicle,
+          driver_id: driverId,
+          licence_number: mergeValue(
+            rawVehicle.licence_number,
+            driver.licence_number,
+          ),
+          licence_expiry: mergeValue(
+            rawVehicle.licence_expiry,
+            driver.licence_expiry,
+          ),
+          licence_expiry_time: mergeValue(
+            rawVehicle.licence_expiry_time,
+            driver.licence_expiry_time,
+          ),
+          phc_driver_number: mergeValue(
+            rawVehicle.phc_driver_number,
+            driver.phc_driver_number,
+          ),
+          phc_driver_expiry: mergeValue(
+            rawVehicle.phc_driver_expiry,
+            driver.phc_driver_expiry,
+          ),
+          phc_driver_expiry_time: mergeValue(
+            rawVehicle.phc_driver_expiry_time,
+            driver.phc_driver_expiry_time,
+          ),
+          mot_number: mergeValue(rawVehicle.mot_number, driver.mot_number),
+          mot_expiry: mergeValue(rawVehicle.mot_expiry, driver.mot_expiry),
+          mot2_number: mergeValue(rawVehicle.mot2_number, driver.mot2_number),
+          mot2_expiry: mergeValue(rawVehicle.mot2_expiry, driver.mot2_expiry),
+          insurance_number: mergeValue(
+            rawVehicle.insurance_number,
+            driver.insurance_number,
+          ),
+          insurance_expiry: mergeValue(
+            rawVehicle.insurance_expiry,
+            driver.insurance_expiry,
+          ),
+          phc_vehicle_number: mergeValue(
+            rawVehicle.phc_vehicle_number,
+            driver.phc_vehicle_number,
+          ),
+          phc_vehicle_expiry: mergeValue(
+            rawVehicle.phc_vehicle_expiry,
+            driver.phc_vehicle_expiry,
+          ),
+          road_tax_number: mergeValue(
+            rawVehicle.road_tax_number,
+            driver.road_tax_number,
+          ),
+          road_tax_expiry: mergeValue(
+            rawVehicle.road_tax_expiry,
+            driver.road_tax_expiry,
+          ),
+          rental_agreement_number: mergeValue(
+            rawVehicle.rental_agreement_number,
+            driver.rental_agreement_number,
+          ),
+          rental_agreement_expiry: mergeValue(
+            rawVehicle.rental_agreement_expiry,
+            driver.rental_agreement_expiry,
+          ),
+          v5_registration_number: mergeValue(
+            rawVehicle.v5_registration_number,
+            driver.v5_registration_number,
+          ),
+          v5_registration_expiry: mergeValue(
+            rawVehicle.v5_registration_expiry,
+            driver.v5_registration_expiry,
+          ),
+          mot_expiry_time: mergeValue(
+            rawVehicle.mot_expiry_time,
+            driver.mot_expiry_time,
+          ),
+          mot2_expiry_time: mergeValue(
+            rawVehicle.mot2_expiry_time,
+            driver.mot2_expiry_time,
+          ),
+          insurance_expiry_time: mergeValue(
+            rawVehicle.insurance_expiry_time,
+            driver.insurance_expiry_time,
+          ),
+          phc_vehicle_expiry_time: mergeValue(
+            rawVehicle.phc_vehicle_expiry_time,
+            driver.phc_vehicle_expiry_time,
+          ),
+          road_tax_expiry_time: mergeValue(
+            rawVehicle.road_tax_expiry_time,
+            driver.road_tax_expiry_time,
+          ),
+          rental_agreement_expiry_time: mergeValue(
+            rawVehicle.rental_agreement_expiry_time,
+            driver.rental_agreement_expiry_time,
+          ),
+          v5_registration_expiry_time: mergeValue(
+            rawVehicle.v5_registration_expiry_time,
+            driver.v5_registration_expiry_time,
+          ),
+        }
         : null;
 
       // Insert private vehicle if provided
@@ -1050,8 +1050,7 @@ const Driver = {
           const values = Object.values(data.vehicle);
 
           const { rows: updatedVeh } = await db.query(
-            `UPDATE vehicles SET ${setClause} WHERE id = $${
-              keys.length + 1
+            `UPDATE vehicles SET ${setClause} WHERE id = $${keys.length + 1
             } RETURNING id`,
             [...values, vehId],
           );

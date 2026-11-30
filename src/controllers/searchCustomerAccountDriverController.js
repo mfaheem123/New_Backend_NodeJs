@@ -48,4 +48,6 @@ const searchContacts = async (req, res) => {
   }
 };
 
-module.exports = { searchContacts };
+module.exports = { 
+  searchContacts 
+};

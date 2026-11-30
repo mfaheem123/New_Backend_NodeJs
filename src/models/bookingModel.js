@@ -4064,46 +4064,101 @@ const markBookingAsPaid = async ({
   stripePaymentId,
   paidPaymentTypeId = 4, // "credit card paid"
 }) => {
-  const query = `
-    UPDATE bookings
-    SET
-      stripe_customer_id = COALESCE($1, stripe_customer_id),
-      stripe_payment_id  = $2,
-      payment_type_id    = $3,
-      updated_at         = NOW()
-    WHERE id = $4
-      AND company_id = $5
-      AND COALESCE(stripe_payment_id, '') <> $2
-    RETURNING
-      id,
-      reference_number,
-      company_id,
-      subsidiary_id,
-      driver_id,
-      customer_id,
-      name AS passenger_name,
-      pickup,
-      dropoff,
-      pickup_date,
-      pickup_time,
-      fares,
-      total_charges,
-      booking_status_id,
-      payment_type_id,
-      invoice_status,
-      stripe_customer_id,
-      stripe_payment_id
-  `;
+  // Case 1: Agar bookingId maujood hai
+  if (bookingId) {
+    const queryById = `
+      UPDATE bookings
+      SET
+        stripe_customer_id = COALESCE($1, stripe_customer_id),
+        stripe_payment_id  = $2,
+        payment_type_id    = $3,
+        updated_at         = NOW()
+      WHERE id = $4
+        AND company_id = $5
+        AND COALESCE(stripe_payment_id, '') <> $2
+      RETURNING
+        id,
+        reference_number,
+        company_id,
+        subsidiary_id,
+        driver_id,
+        customer_id,
+        name AS passenger_name,
+        pickup,
+        dropoff,
+        pickup_date,
+        pickup_time,
+        fares,
+        total_charges,
+        booking_status_id,
+        payment_type_id,
+        invoice_status,
+        stripe_customer_id,
+        stripe_payment_id
+    `;
 
-  const { rows } = await pool.query(query, [
-    stripeCustomerId || null,
-    stripePaymentId,
-    paidPaymentTypeId,
-    bookingId,
-    companyId,
-  ]);
+    const { rows } = await pool.query(queryById, [
+      stripeCustomerId || null,
+      stripePaymentId,
+      paidPaymentTypeId,
+      bookingId,
+      companyId,
+    ]);
 
-  return rows[0] || null;
+    return rows[0] || null;
+  }
+
+  // Case 2: Agar bookingId nahi thi -> stripe_customer_id se latest booking update karein
+  if (stripeCustomerId) {
+    const queryByCustomer = `
+      WITH target_booking AS (
+        SELECT id
+        FROM bookings
+        WHERE company_id = $3
+          AND stripe_customer_id = $1
+        ORDER BY id DESC
+        LIMIT 1
+      )
+      UPDATE bookings b
+      SET
+        stripe_payment_id = $2,
+        payment_type_id   = $4,
+        updated_at        = NOW()
+      FROM target_booking tb
+      WHERE b.id = tb.id
+        AND COALESCE(b.stripe_payment_id, '') <> $2
+      RETURNING
+        b.id,
+        b.reference_number,
+        b.company_id,
+        b.subsidiary_id,
+        b.driver_id,
+        b.customer_id,
+        b.name AS passenger_name,
+        b.pickup,
+        b.dropoff,
+        b.pickup_date,
+        b.pickup_time,
+        b.fares,
+        b.total_charges,
+        b.booking_status_id,
+        b.payment_type_id,
+        b.invoice_status,
+        b.stripe_customer_id,
+        b.stripe_payment_id
+    `;
+
+    const { rows } = await pool.query(queryByCustomer, [
+      stripeCustomerId,
+      stripePaymentId,
+      companyId,
+      paidPaymentTypeId,
+    ]);
+
+    return rows[0] || null;
+  }
+
+  return null;
 };
 
 module.exports = {

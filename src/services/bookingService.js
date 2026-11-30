@@ -200,6 +200,16 @@ function toNullableFloat(value) {
   return parseFloat(value);
 }
 
+function shouldSkipUpdateNotification(bookingClean, payload) {
+  const statusId = Number(
+    payload?.booking_status_id ?? bookingClean?.booking_status_id,
+  );
+  const fobRaw = payload?.fob !== undefined ? payload.fob : bookingClean?.fob;
+  const isFobTrue = fobRaw === true || fobRaw === "true";
+
+  return statusId === 15 && isFobTrue;
+}
+
 // ---------------------------------------------------------
 // DYNAMIC REFERENCE NUMBER GENERATOR FROM DOCUMENT_NUMBERS TABLE
 // ---------------------------------------------------------
@@ -1029,9 +1039,11 @@ async function createMultiReservationBooking(payload) {
       enrichedBookings.push(parseJSONFields(res));
     }
 
+    
+
     await pool.query("COMMIT");
 
-    // ✅ Poore multi-reservation ke liye sirf ek SMS bhejein
+// ✅ Poore multi-reservation ke liye sirf ek SMS bhejein
     try {
       if (enrichedBookings.length > 0) {
         const firstBookingWithRange = {
@@ -1054,6 +1066,7 @@ async function createMultiReservationBooking(payload) {
         notifErr,
       );
     }
+
 
     return {
       status: true,
@@ -1179,12 +1192,24 @@ async function updateBookingService(bookingId, payload) {
   // -----------------------------------------------------
 
   const returnBooking =
-    bookingPair.find(
-      (booking) =>
-        Number(booking.associated_booking) === Number(primaryBooking.id),
-    ) || null;
+  bookingPair.find(
+    (booking) =>
+      Number(booking.associated_booking) === Number(primaryBooking.id),
+  ) || null;
 
-  const oldReturnDriverId = returnBooking ? returnBooking.driver_id : null;
+const oldReturnDriverId = returnBooking ? returnBooking.driver_id : null;
+
+const isEditingReturnLeg =
+    Boolean(returnBooking) && Number(bookingId) === Number(returnBooking.id);
+
+  const hasExplicitReturnPayload = Object.keys(payload).some(
+    (key) => key.startsWith("return_") && payload[key] !== undefined,
+  );
+
+
+// Agar return booking ID (e.g. 2684) par edit aaya aur payload mein return_* keys nahi hain,
+  // to sirf requested return booking ID ko update karein (primary ko touch na karein).
+  const shouldUpdatePrimary = !(isEditingReturnLeg && !hasExplicitReturnPayload);
 
   console.log("==========================================");
   console.log("EDIT BOOKING ID:", bookingId);
@@ -1304,6 +1329,9 @@ async function updateBookingService(bookingId, payload) {
     "company_id",
   ];
 
+
+
+
   // =====================================================
   // 4. CREATE NORMAL/OUTBOUND UPDATES
   // =====================================================
@@ -1341,26 +1369,27 @@ async function updateBookingService(bookingId, payload) {
   // =====================================================
   // 5.5 DYNAMIC AUDIT CHANGES TRACKING (PREVIOUS VS NEXT)
   // =====================================================
-  const changesPrevious = [];
+const changesPrevious = [];
   const changesNext = [];
 
-  for (const key of Object.keys(updates)) {
-    const oldValue = primaryBooking[key];
-    const newValue = updates[key];
+  if (shouldUpdatePrimary) {
+    for (const key of Object.keys(updates)) {
+      const oldValue = primaryBooking[key];
+      const newValue = updates[key];
 
-    // Values ko string mein convert karke safely compare karein
-    const oldStr =
-      oldValue !== null && oldValue !== undefined
-        ? String(oldValue).trim()
-        : "";
-    const newStr =
-      newValue !== null && newValue !== undefined
-        ? String(newValue).trim()
-        : "";
+      const oldStr =
+        oldValue !== null && oldValue !== undefined
+          ? String(oldValue).trim()
+          : "";
+      const newStr =
+        newValue !== null && newValue !== undefined
+          ? String(newValue).trim()
+          : "";
 
-    if (oldStr !== newStr) {
-      changesPrevious.push(`${key}: ${oldStr || "-"}`);
-      changesNext.push(`${key}: ${newStr || "-"}`);
+      if (oldStr !== newStr) {
+        changesPrevious.push(`${key}: ${oldStr || "-"}`);
+        changesNext.push(`${key}: ${newStr || "-"}`);
+      }
     }
   }
 
@@ -1368,8 +1397,14 @@ async function updateBookingService(bookingId, payload) {
   // 6. JOURNEY TYPE 3 = RETURN WAY
   // =====================================================
 
+
+let returnChanged = false;
+
+
   if (Number(payload.journey_type_id) === 3 && returnBooking) {
     console.log("🔄 RETURN WAY EDIT DETECTED");
+
+   
 
     // ===================================================
     // RETURN BOOKING UPDATES
@@ -1377,229 +1412,191 @@ async function updateBookingService(bookingId, payload) {
 
     const returnUpdates = {};
 
-    // ---------------------------------------------------
-    // Locations
-    // ---------------------------------------------------
+   if (hasExplicitReturnPayload) {
+      // Locations
+      if (payload.return_pickup !== undefined) {
+        returnUpdates.pickup = payload.return_pickup;
+      }
+      if (payload.return_dropoff !== undefined) {
+        returnUpdates.dropoff = payload.return_dropoff;
+      }
+      if (payload.return_pickup_latitude !== undefined) {
+        returnUpdates.pickup_latitude = payload.return_pickup_latitude;
+      }
+      if (payload.return_pickup_longitude !== undefined) {
+        returnUpdates.pickup_longitude = payload.return_pickup_longitude;
+      }
+      if (payload.return_dropoff_latitude !== undefined) {
+        returnUpdates.dropoff_latitude = payload.return_dropoff_latitude;
+      }
+      if (payload.return_dropoff_longitude !== undefined) {
+        returnUpdates.dropoff_longitude = payload.return_dropoff_longitude;
+      }
+      if (payload.return_pickup_door_number !== undefined) {
+        returnUpdates.pickup_door_number = payload.return_pickup_door_number;
+      }
+      if (payload.return_dropoff_door_number !== undefined) {
+        returnUpdates.dropoff_door_number = payload.return_dropoff_door_number;
+      }
+      if (payload.return_pickup_plot !== undefined) {
+        returnUpdates.pickup_plot = payload.return_pickup_plot;
+      }
+      if (payload.return_dropoff_plot !== undefined) {
+        returnUpdates.dropoff_plot = payload.return_dropoff_plot;
+      }
+      if (payload.return_pickup_location_type_id !== undefined) {
+        returnUpdates.pickup_location_type_id =
+          payload.return_pickup_location_type_id;
+      }
+      if (payload.return_dropoff_location_type_id !== undefined) {
+        returnUpdates.dropoff_location_type_id =
+          payload.return_dropoff_location_type_id;
+      }
 
-    if (payload.return_pickup !== undefined) {
-      returnUpdates.pickup = payload.return_pickup;
+      // Date / Time
+      if (payload.return_pickup_date !== undefined) {
+        returnUpdates.pickup_date = payload.return_pickup_date;
+      }
+      if (payload.return_pickup_time !== undefined) {
+        returnUpdates.pickup_time = payload.return_pickup_time;
+      }
+
+      // Return Flight
+      if (payload.return_flight_number !== undefined) {
+        returnUpdates.flight_number = payload.return_flight_number;
+      }
+      if (payload.return_arriving_from !== undefined) {
+        returnUpdates.arriving_from = payload.return_arriving_from;
+      }
+
+      // Return Via Points
+      if (payload.return_viapoints !== undefined) {
+        returnUpdates.viapoints =
+          typeof payload.return_viapoints === "string"
+            ? payload.return_viapoints
+            : JSON.stringify(payload.return_viapoints);
+      }
+
+      // Return Notes
+      if (payload.return_notes !== undefined) {
+        returnUpdates.notes =
+          typeof payload.return_notes === "string"
+            ? payload.return_notes
+            : JSON.stringify(payload.return_notes);
+      }
+
+      // Return Driver Attributes
+      if (payload.driver_attributes !== undefined) {
+        returnUpdates.driver_attributes =
+          typeof payload.driver_attributes === "string"
+            ? payload.driver_attributes
+            : JSON.stringify(payload.driver_attributes);
+      }
+
+      // Return Special Instructions
+      if (payload.return_special_instructions !== undefined) {
+        returnUpdates.special_instructions =
+          payload.return_special_instructions;
+      }
+
+      // Return Vehicle
+      if (payload.return_vehicle_type_id !== undefined) {
+        returnUpdates.vehicle_type_id = payload.return_vehicle_type_id;
+      }
+      if (payload.return_vehicle_id !== undefined) {
+        returnUpdates.vehicle_id = payload.return_vehicle_id;
+      }
+      if (payload.return_driver_id !== undefined) {
+        returnUpdates.driver_id = payload.return_driver_id;
+      }
+
+      // Return Fare
+      if (payload.return_fare !== undefined) {
+        returnUpdates.fares = payload.return_fare;
+      }
+      if (payload.return_company_price !== undefined) {
+        returnUpdates.company_price = payload.return_company_price;
+      }
+      if (payload.return_total_charges !== undefined) {
+        returnUpdates.total_charges = payload.return_total_charges;
+      }
+      if (payload.return_waiting_charges !== undefined) {
+        returnUpdates.waiting_charges = payload.return_waiting_charges;
+      }
+      if (payload.return_parking_charges !== undefined) {
+        returnUpdates.parking_charges = payload.return_parking_charges;
+      }
+      if (payload.return_extra_drop_charges !== undefined) {
+        returnUpdates.extra_drop_charges = payload.return_extra_drop_charges;
+      }
+      if (payload.return_congestion_charges !== undefined) {
+        returnUpdates.congestion_charges = payload.return_congestion_charges;
+      }
+      if (payload.return_credit_card_charges !== undefined) {
+        returnUpdates.credit_card_charges = payload.return_credit_card_charges;
+      }
+      if (payload.return_meet_and_greet !== undefined) {
+        returnUpdates.meet_and_greet = payload.return_meet_and_greet;
+      }
+
+      // Return Passenger / Common Fields
+      if (payload.return_passengers !== undefined) {
+        returnUpdates.passengers = payload.return_passengers;
+      }
+      if (payload.return_luggages !== undefined) {
+        returnUpdates.luggages = payload.return_luggages;
+      }
+      if (payload.return_hand_luggages !== undefined) {
+        returnUpdates.hand_luggages = payload.return_hand_luggages;
+      }
+      if (payload.return_child_seat !== undefined) {
+        returnUpdates.child_seat =
+          typeof payload.return_child_seat === "string"
+            ? payload.return_child_seat
+            : JSON.stringify(payload.return_child_seat);
+      }
+
+      // Return Payment
+      if (payload.return_payment_type_id !== undefined) {
+        returnUpdates.payment_type_id = payload.return_payment_type_id;
+      }
+
+      // Return Lead Time
+      if (payload.return_lead_time !== undefined) {
+        returnUpdates.lead_time = payload.return_lead_time;
+      }
+    } else if (isEditingReturnLeg) {
+      // Return booking ID par edit aaya aur payload mein return_* nahi aaya:
+      // Allowed fields ko sirf returnBooking par apply karein
+      for (const key of allowed) {
+        if (payload[key] !== undefined) {
+          returnUpdates[key] = payload[key];
+        }
+      }
+
+      for (const field of jsonFields) {
+        if (returnUpdates[field] !== undefined) {
+          returnUpdates[field] =
+            typeof returnUpdates[field] === "string"
+              ? returnUpdates[field]
+              : JSON.stringify(returnUpdates[field]);
+        }
+      }
     }
-
-    if (payload.return_dropoff !== undefined) {
-      returnUpdates.dropoff = payload.return_dropoff;
-    }
-
-    if (payload.return_pickup_latitude !== undefined) {
-      returnUpdates.pickup_latitude = payload.return_pickup_latitude;
-    }
-
-    if (payload.return_pickup_longitude !== undefined) {
-      returnUpdates.pickup_longitude = payload.return_pickup_longitude;
-    }
-
-    if (payload.return_dropoff_latitude !== undefined) {
-      returnUpdates.dropoff_latitude = payload.return_dropoff_latitude;
-    }
-
-    if (payload.return_dropoff_longitude !== undefined) {
-      returnUpdates.dropoff_longitude = payload.return_dropoff_longitude;
-    }
-
-    if (payload.return_pickup_door_number !== undefined) {
-      returnUpdates.pickup_door_number = payload.return_pickup_door_number;
-    }
-
-    if (payload.return_dropoff_door_number !== undefined) {
-      returnUpdates.dropoff_door_number = payload.return_dropoff_door_number;
-    }
-
-    if (payload.return_pickup_plot !== undefined) {
-      returnUpdates.pickup_plot = payload.return_pickup_plot;
-    }
-
-    if (payload.return_dropoff_plot !== undefined) {
-      returnUpdates.dropoff_plot = payload.return_dropoff_plot;
-    }
-
-    if (payload.return_pickup_location_type_id !== undefined) {
-      returnUpdates.pickup_location_type_id =
-        payload.return_pickup_location_type_id;
-    }
-
-    if (payload.return_dropoff_location_type_id !== undefined) {
-      returnUpdates.dropoff_location_type_id =
-        payload.return_dropoff_location_type_id;
-    }
-
-    // ---------------------------------------------------
-    // Date / Time
-    // ---------------------------------------------------
-
-    if (payload.return_pickup_date !== undefined) {
-      returnUpdates.pickup_date = payload.return_pickup_date;
-    }
-
-    if (payload.return_pickup_time !== undefined) {
-      returnUpdates.pickup_time = payload.return_pickup_time;
-    }
-
-    // ---------------------------------------------------
-    // Return Flight
-    // ---------------------------------------------------
-
-    if (payload.return_flight_number !== undefined) {
-      returnUpdates.flight_number = payload.return_flight_number;
-    }
-
-    if (payload.return_arriving_from !== undefined) {
-      returnUpdates.arriving_from = payload.return_arriving_from;
-    }
-
-    // ---------------------------------------------------
-    // Return Via Points
-    // ---------------------------------------------------
-
-    if (payload.return_viapoints !== undefined) {
-      returnUpdates.viapoints =
-        typeof payload.return_viapoints === "string"
-          ? payload.return_viapoints
-          : JSON.stringify(payload.return_viapoints);
-    }
-
-    // ---------------------------------------------------
-    // Return Notes
-    // ---------------------------------------------------
-
-    if (payload.return_notes !== undefined) {
-      returnUpdates.notes =
-        typeof payload.return_notes === "string"
-          ? payload.return_notes
-          : JSON.stringify(payload.return_notes);
-    }
-
-    // ---------------------------------------------------
-    // Return Driver Attributes
-    // ---------------------------------------------------
-
-    if (payload.driver_attributes !== undefined) {
-      returnUpdates.driver_attributes =
-        typeof payload.driver_attributes === "string"
-          ? payload.driver_attributes
-          : JSON.stringify(payload.driver_attributes);
-    }
-
-    // ---------------------------------------------------
-    // Return Special Instructions
-    // ---------------------------------------------------
-
-    if (payload.return_special_instructions !== undefined) {
-      returnUpdates.special_instructions = payload.return_special_instructions;
-    }
-
-    // ---------------------------------------------------
-    // Return Vehicle
-    // ---------------------------------------------------
-
-    if (payload.return_vehicle_type_id !== undefined) {
-      returnUpdates.vehicle_type_id = payload.return_vehicle_type_id;
-    }
-
-    if (payload.return_vehicle_id !== undefined) {
-      returnUpdates.vehicle_id = payload.return_vehicle_id;
-    }
-
-    if (payload.return_driver_id !== undefined) {
-      returnUpdates.driver_id = payload.return_driver_id;
-    }
-
-    // ---------------------------------------------------
-    // Return Fare
-    // ---------------------------------------------------
-
-    if (payload.return_fare !== undefined) {
-      returnUpdates.fares = payload.return_fare;
-    }
-
-    if (payload.return_company_price !== undefined) {
-      returnUpdates.company_price = payload.return_company_price;
-    }
-
-    if (payload.return_total_charges !== undefined) {
-      returnUpdates.total_charges = payload.return_total_charges;
-    }
-
-    if (payload.return_waiting_charges !== undefined) {
-      returnUpdates.waiting_charges = payload.return_waiting_charges;
-    }
-
-    if (payload.return_parking_charges !== undefined) {
-      returnUpdates.parking_charges = payload.return_parking_charges;
-    }
-
-    if (payload.return_extra_drop_charges !== undefined) {
-      returnUpdates.extra_drop_charges = payload.return_extra_drop_charges;
-    }
-
-    if (payload.return_congestion_charges !== undefined) {
-      returnUpdates.congestion_charges = payload.return_congestion_charges;
-    }
-
-    if (payload.return_credit_card_charges !== undefined) {
-      returnUpdates.credit_card_charges = payload.return_credit_card_charges;
-    }
-
-    if (payload.return_meet_and_greet !== undefined) {
-      returnUpdates.meet_and_greet = payload.return_meet_and_greet;
-    }
-
-    // ---------------------------------------------------
-    // Return Passenger / Common Fields
-    // ---------------------------------------------------
-
-    if (payload.return_passengers !== undefined) {
-      returnUpdates.passengers = payload.return_passengers;
-    }
-
-    if (payload.return_luggages !== undefined) {
-      returnUpdates.luggages = payload.return_luggages;
-    }
-
-    if (payload.return_hand_luggages !== undefined) {
-      returnUpdates.hand_luggages = payload.return_hand_luggages;
-    }
-
-    if (payload.return_child_seat !== undefined) {
-      returnUpdates.child_seat =
-        typeof payload.return_child_seat === "string"
-          ? payload.return_child_seat
-          : JSON.stringify(payload.return_child_seat);
-    }
-
-    // ---------------------------------------------------
-    // Return Payment
-    // ---------------------------------------------------
-
-    if (payload.return_payment_type_id !== undefined) {
-      returnUpdates.payment_type_id = payload.return_payment_type_id;
-    }
-
-    // ---------------------------------------------------
-    // Return Lead Time
-    // ---------------------------------------------------
-
-    if (payload.return_lead_time !== undefined) {
-      returnUpdates.lead_time = payload.return_lead_time;
-    }
-
-    // ---------------------------------------------------
-    // RETURN JOURNEY TYPE
-    // ---------------------------------------------------
 
     returnUpdates.journey_type_id = 3;
 
-    // ---------------------------------------------------
-    // UPDATE RETURN BOOKING
-    // ---------------------------------------------------
+    for (const [k, newVal] of Object.entries(returnUpdates)) {
+      const oldVal = returnBooking[k];
+      const oldStr =
+        oldVal !== null && oldVal !== undefined ? String(oldVal).trim() : "";
+      const newStr =
+        newVal !== null && newVal !== undefined ? String(newVal).trim() : "";
+      if (oldStr !== newStr) {
+        returnChanged = true;
+        break;
+      }
+    }
 
     if (Object.keys(returnUpdates).length > 0) {
       console.log("🔄 RETURN UPDATES:", returnUpdates);
@@ -1612,95 +1609,107 @@ async function updateBookingService(bookingId, payload) {
   // 7. SINGLE BOOKING / PRIMARY BOOKING UPDATE
   // =====================================================
 
-  // Agar completed hai to aapka existing completed logic
-  // neeche handle hoga.
-  //
-  // Filhaal normal update ke liye primary booking update.
 
   if (!isCompleted) {
-    console.log("📝 PRIMARY UPDATES:", updates);
-
     const oldDriverId = primaryBooking.driver_id;
 
-    const updated = await updateBooking(primaryBooking.id, updates);
+    let primaryClean = null;
 
-    if (!updated) {
-      return null;
-    }
+    if (shouldUpdatePrimary) {
+      console.log("📝 PRIMARY UPDATES:", updates);
 
-    // ---------------------------------------------------
-    // 🔥 INSERT AUDIT LOG IF ANY FIELD CHANGED
-    // ---------------------------------------------------
-    if (changesNext.length > 0) {
-      try {
-        await AuditModel.createAuditLog({
-          type: "booking",
-          operation: "update",
-          previous: changesPrevious,
-          next: changesNext,
-          employee_id:
-            payload.employee_id || primaryBooking.employee_id || null,
-          booking_id: primaryBooking.id,
-          driver_id: primaryBooking.driver_id || null,
-          company_id: primaryBooking.company_id || 3,
-        });
-      } catch (auditErr) {
-        console.error("❌ Audit Log Error on Update:", auditErr);
+      const updated = await updateBooking(primaryBooking.id, updates);
+
+      if (!updated) {
+        return null;
       }
-    }
 
-    // ---------------------------------------------------
-    // GET FRESH PRIMARY BOOKING
-    // ---------------------------------------------------
-
-    const primaryEnriched = await getBookingDriverCustomerById(
-      primaryBooking.id,
-    );
-
-    const primaryClean = parseJSONFields(primaryEnriched);
-
-    // ---------------------------------------------------
-    // DRIVER NOTIFICATION - PRIMARY
-    // ---------------------------------------------------
-    const currentPrimaryDriverId = updates.driver_id ?? oldDriverId;
-    const isPrimaryDriverChanged =
-      updates.driver_id !== undefined &&
-      Number(updates.driver_id) !== Number(oldDriverId);
-
-    if (currentPrimaryDriverId) {
-      if (isPrimaryDriverChanged) {
-        // Naya driver assign hua hai
-        if (
-          payload.booking_status_id &&
-          (Number(payload.booking_status_id) === 1 ||
-            Number(payload.booking_status_id) === 2)
-        ) {
-          await sendBookingNotification(currentPrimaryDriverId, primaryClean);
-        } else {
-          console.log("BOOKING UPDATE NOTIFICATION SENT");
-          await sendBookingUpdateNotification(
-            currentPrimaryDriverId,
-            primaryClean,
-          );
+      // ---------------------------------------------------
+      // 🔥 INSERT AUDIT LOG IF ANY FIELD CHANGED
+      // ---------------------------------------------------
+      if (changesNext.length > 0) {
+        try {
+          await AuditModel.createAuditLog({
+            type: "booking",
+            operation: "update",
+            previous: changesPrevious,
+            next: changesNext,
+            employee_id:
+              payload.employee_id || primaryBooking.employee_id || null,
+            booking_id: primaryBooking.id,
+            driver_id: primaryBooking.driver_id || null,
+            company_id: primaryBooking.company_id || 3,
+          });
+        } catch (auditErr) {
+          console.error("❌ Audit Log Error on Update:", auditErr);
         }
-      } else if (changesNext.length > 0) {
-        // Driver pehle se assign tha aur booking mein kuch update hua hai
-        console.log(
-          "📢 BOOKING UPDATE NOTIFICATION SENT TO:",
-          currentPrimaryDriverId,
-        );
-        await sendBookingUpdateNotification(
-          currentPrimaryDriverId,
-          primaryClean,
-        );
       }
+
+      // ---------------------------------------------------
+      // GET FRESH PRIMARY BOOKING
+      // ---------------------------------------------------
+      const primaryEnriched = await getBookingDriverCustomerById(
+        primaryBooking.id,
+      );
+
+      primaryClean = parseJSONFields(primaryEnriched);
+
+      // ---------------------------------------------------
+      // DRIVER NOTIFICATION - PRIMARY
+      // ---------------------------------------------------
+      const currentPrimaryDriverId = updates.driver_id ?? oldDriverId;
+      const isPrimaryDriverChanged =
+        updates.driver_id !== undefined &&
+        Number(updates.driver_id) !== Number(oldDriverId);
+
+      if (currentPrimaryDriverId) {
+        if (isPrimaryDriverChanged) {
+          if (
+            payload.booking_status_id &&
+            (Number(payload.booking_status_id) === 1 ||
+              Number(payload.booking_status_id) === 2)
+          ) {
+            await sendBookingNotification(currentPrimaryDriverId, primaryClean);
+          } else if (!shouldSkipUpdateNotification(primaryClean, payload)) {
+            console.log("BOOKING UPDATE NOTIFICATION SENT");
+            await sendBookingUpdateNotification(
+              currentPrimaryDriverId,
+              primaryClean,
+            );
+          } else {
+            console.log(
+              "⏭️ Skipping BOOKING UPDATE Notification (booking_status_id === 15 and fob === true)",
+            );
+          }
+        } else if (changesNext.length > 0) {
+          if (shouldSkipUpdateNotification(primaryClean, payload)) {
+            console.log(
+              "⏭️ Skipping BOOKING UPDATE Notification (booking_status_id === 15 and fob === true)",
+            );
+          } else {
+            console.log(
+              "📢 BOOKING UPDATE NOTIFICATION SENT TO:",
+              currentPrimaryDriverId,
+            );
+            await sendBookingUpdateNotification(
+              currentPrimaryDriverId,
+              primaryClean,
+            );
+          }
+        }
+      }
+    } else {
+      const primaryEnriched = await getBookingDriverCustomerById(
+        primaryBooking.id,
+      );
+      primaryClean = parseJSONFields(primaryEnriched);
     }
 
     // ===================================================
     // RETURN WAY
     // ===================================================
 
-    if (Number(payload.journey_type_id) === 3 && returnBooking) {
+if (Number(payload.journey_type_id) === 3 && returnBooking) {
       const returnEnriched = await getBookingDriverCustomerById(
         returnBooking.id,
       );
@@ -1710,37 +1719,51 @@ async function updateBookingService(bookingId, payload) {
       // -------------------------------------------------
       // DRIVER NOTIFICATION - RETURN
       // -------------------------------------------------
-      const currentReturnDriverId =
-        payload.return_driver_id ?? oldReturnDriverId;
+      const incomingReturnDriverId =
+        payload.return_driver_id !== undefined
+          ? payload.return_driver_id
+          : isEditingReturnLeg && !hasExplicitReturnPayload
+            ? payload.driver_id
+            : undefined;
+
+      const currentReturnDriverId = incomingReturnDriverId ?? oldReturnDriverId;
       const isReturnDriverChanged =
-        payload.return_driver_id !== undefined &&
-        Number(payload.return_driver_id) !== Number(oldReturnDriverId);
+        incomingReturnDriverId !== undefined &&
+        Number(incomingReturnDriverId) !== Number(oldReturnDriverId);
 
       if (currentReturnDriverId) {
         if (isReturnDriverChanged) {
-          // Return par naya driver assign hua hai
           if (
             payload.booking_status_id &&
             (Number(payload.booking_status_id) === 1 ||
               Number(payload.booking_status_id) === 2)
           ) {
             await sendBookingNotification(currentReturnDriverId, returnClean);
+          } else if (!shouldSkipUpdateNotification(returnClean, payload)) {
+            await sendBookingUpdateNotification(
+              currentReturnDriverId,
+              returnClean,
+            );
           } else {
+            console.log(
+              "⏭️ Skipping RETURN BOOKING UPDATE Notification (booking_status_id === 15 and fob === true)",
+            );
+          }
+        } else if (returnChanged) {
+          if (shouldSkipUpdateNotification(returnClean, payload)) {
+            console.log(
+              "⏭️ Skipping RETURN BOOKING UPDATE Notification (booking_status_id === 15 and fob === true)",
+            );
+          } else {
+            console.log(
+              "📢 RETURN BOOKING UPDATE NOTIFICATION SENT TO:",
+              currentReturnDriverId,
+            );
             await sendBookingUpdateNotification(
               currentReturnDriverId,
               returnClean,
             );
           }
-        } else {
-          // Return par driver pehle se assign tha aur return booking update hui hai
-          console.log(
-            "📢 RETURN BOOKING UPDATE NOTIFICATION SENT TO:",
-            currentReturnDriverId,
-          );
-          await sendBookingUpdateNotification(
-            currentReturnDriverId,
-            returnClean,
-          );
         }
       }
 
@@ -1759,14 +1782,6 @@ async function updateBookingService(bookingId, payload) {
 
   // =====================================================
   // 8. COMPLETED BOOKING
-  // =====================================================
-  //
-  // Yahan aapka existing CASE 2 wala code rahega.
-  // Isko abhi remove mat karein.
-  //
-  // IMPORTANT:
-  // Agar completed Return Way ko edit karna allowed hai,
-  // to us case ke liye separate logic banana hoga.
   // =====================================================
 
   const newBookingPayload = {
@@ -1803,6 +1818,7 @@ async function updateBookingService(bookingId, payload) {
 
   return clean;
 }
+
 
 // ---------------------------------------------------------
 // CREATE CLI BOOKING
@@ -2236,5 +2252,5 @@ module.exports = {
   assignFOBDriverService,
   cloneOneWayBookingService,
   assignFutureBookingDriverService,
-  updateMultiBookingsService,
+  updateMultiBookingsService
 };
