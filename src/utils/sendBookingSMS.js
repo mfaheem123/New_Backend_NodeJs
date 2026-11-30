@@ -176,6 +176,6 @@ const sendBookingSMS = async (clean) => {
   }
 };
 
-module.exports = { 
-  sendBookingSMS 
+module.exports = {
+  sendBookingSMS,
 };

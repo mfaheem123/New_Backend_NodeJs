@@ -22,7 +22,7 @@ const { sendSMSWithTemplate } = require("../services/smsService");
 const { sendEmailWithTemplate } = require("../services/emailService");
 const AuditModel = require("../models/auditModel");
 
-const DEFAULT_EMPLOYEE_ID = 28;
+const DEFAULT_EMPLOYEE_ID = 82;
 
 // Helper Function: Upsert Customer safely handling Mobile & Email Conflicts
 async function upsertCustomer(poolClient, payload) {
@@ -572,6 +572,13 @@ async function createSimpleBooking(payload) {
 
     // READ & SEND DATA AFTER COMMIT (DB is now consistent)
     const enriched = await getBookingDriverCustomerById(inserted.id);
+
+    if (!enriched) {
+      throw new Error(
+        `Booking ${inserted.id} committed, but post-commit fetch returned null`,
+      );
+    }
+
     const clean = parseJSONFields(enriched);
 
     console.log("BOOKING DATA FOR SENDING SMS: ", clean);
@@ -1039,11 +1046,9 @@ async function createMultiReservationBooking(payload) {
       enrichedBookings.push(parseJSONFields(res));
     }
 
-    
-
     await pool.query("COMMIT");
 
-// ✅ Poore multi-reservation ke liye sirf ek SMS bhejein
+    // ✅ Poore multi-reservation ke liye sirf ek SMS bhejein
     try {
       if (enrichedBookings.length > 0) {
         const firstBookingWithRange = {
@@ -1066,7 +1071,6 @@ async function createMultiReservationBooking(payload) {
         notifErr,
       );
     }
-
 
     return {
       status: true,
@@ -1192,24 +1196,25 @@ async function updateBookingService(bookingId, payload) {
   // -----------------------------------------------------
 
   const returnBooking =
-  bookingPair.find(
-    (booking) =>
-      Number(booking.associated_booking) === Number(primaryBooking.id),
-  ) || null;
+    bookingPair.find(
+      (booking) =>
+        Number(booking.associated_booking) === Number(primaryBooking.id),
+    ) || null;
 
-const oldReturnDriverId = returnBooking ? returnBooking.driver_id : null;
+  const oldReturnDriverId = returnBooking ? returnBooking.driver_id : null;
 
-const isEditingReturnLeg =
+  const isEditingReturnLeg =
     Boolean(returnBooking) && Number(bookingId) === Number(returnBooking.id);
 
   const hasExplicitReturnPayload = Object.keys(payload).some(
     (key) => key.startsWith("return_") && payload[key] !== undefined,
   );
 
-
-// Agar return booking ID (e.g. 2684) par edit aaya aur payload mein return_* keys nahi hain,
+  // Agar return booking ID (e.g. 2684) par edit aaya aur payload mein return_* keys nahi hain,
   // to sirf requested return booking ID ko update karein (primary ko touch na karein).
-  const shouldUpdatePrimary = !(isEditingReturnLeg && !hasExplicitReturnPayload);
+  const shouldUpdatePrimary = !(
+    isEditingReturnLeg && !hasExplicitReturnPayload
+  );
 
   console.log("==========================================");
   console.log("EDIT BOOKING ID:", bookingId);
@@ -1329,9 +1334,6 @@ const isEditingReturnLeg =
     "company_id",
   ];
 
-
-
-
   // =====================================================
   // 4. CREATE NORMAL/OUTBOUND UPDATES
   // =====================================================
@@ -1369,7 +1371,7 @@ const isEditingReturnLeg =
   // =====================================================
   // 5.5 DYNAMIC AUDIT CHANGES TRACKING (PREVIOUS VS NEXT)
   // =====================================================
-const changesPrevious = [];
+  const changesPrevious = [];
   const changesNext = [];
 
   if (shouldUpdatePrimary) {
@@ -1397,14 +1399,10 @@ const changesPrevious = [];
   // 6. JOURNEY TYPE 3 = RETURN WAY
   // =====================================================
 
-
-let returnChanged = false;
-
+  let returnChanged = false;
 
   if (Number(payload.journey_type_id) === 3 && returnBooking) {
     console.log("🔄 RETURN WAY EDIT DETECTED");
-
-   
 
     // ===================================================
     // RETURN BOOKING UPDATES
@@ -1412,7 +1410,7 @@ let returnChanged = false;
 
     const returnUpdates = {};
 
-   if (hasExplicitReturnPayload) {
+    if (hasExplicitReturnPayload) {
       // Locations
       if (payload.return_pickup !== undefined) {
         returnUpdates.pickup = payload.return_pickup;
@@ -1609,7 +1607,6 @@ let returnChanged = false;
   // 7. SINGLE BOOKING / PRIMARY BOOKING UPDATE
   // =====================================================
 
-
   if (!isCompleted) {
     const oldDriverId = primaryBooking.driver_id;
 
@@ -1709,7 +1706,7 @@ let returnChanged = false;
     // RETURN WAY
     // ===================================================
 
-if (Number(payload.journey_type_id) === 3 && returnBooking) {
+    if (Number(payload.journey_type_id) === 3 && returnBooking) {
       const returnEnriched = await getBookingDriverCustomerById(
         returnBooking.id,
       );
@@ -1818,7 +1815,6 @@ if (Number(payload.journey_type_id) === 3 && returnBooking) {
 
   return clean;
 }
-
 
 // ---------------------------------------------------------
 // CREATE CLI BOOKING
@@ -2252,5 +2248,5 @@ module.exports = {
   assignFOBDriverService,
   cloneOneWayBookingService,
   assignFutureBookingDriverService,
-  updateMultiBookingsService
+  updateMultiBookingsService,
 };

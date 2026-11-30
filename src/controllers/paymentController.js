@@ -1,7 +1,9 @@
 const Stripe = require("stripe");
 const CompanyConfig = require("../models/companyConfigurationModel");
 const BookingModel = require("../models/bookingModel");
-const { sendPaymentDoneNotification } = require("../services/notificationService");
+const {
+  sendPaymentDoneNotification,
+} = require("../services/notificationService");
 
 const stripeClientCache = new Map();
 
@@ -41,15 +43,21 @@ exports.createServicePayment = async (req, res) => {
     const numericFare = Number(fare);
 
     if (!companyId || Number.isNaN(companyId)) {
-      return res.status(400).json({ status: false, message: "Valid company_id is required." });
+      return res
+        .status(400)
+        .json({ status: false, message: "Valid company_id is required." });
     }
     if (!numericFare || Number.isNaN(numericFare) || numericFare <= 0) {
-      return res.status(400).json({ status: false, message: "Valid fare amount is required." });
+      return res
+        .status(400)
+        .json({ status: false, message: "Valid fare amount is required." });
     }
 
     const config = await CompanyConfig.getStripeConfigByCompanyId(companyId);
     if (!config || !config.stripe_secret_key) {
-      return res.status(404).json({ status: false, message: "Stripe configuration not found." });
+      return res
+        .status(404)
+        .json({ status: false, message: "Stripe configuration not found." });
     }
 
     const stripe = getStripeInstance(config.stripe_secret_key);
@@ -80,7 +88,11 @@ exports.createServicePayment = async (req, res) => {
 
     // Agar booking_id aayi hai to pehle hi stripe_customer_id link kar dein
     if (bookingId && stripeCustomerId) {
-      await BookingModel.attachStripeCustomer(bookingId, companyId, stripeCustomerId);
+      await BookingModel.attachStripeCustomer(
+        bookingId,
+        companyId,
+        stripeCustomerId,
+      );
     }
 
     const unitAmount = Math.round(numericFare * 100);
@@ -96,7 +108,9 @@ exports.createServicePayment = async (req, res) => {
           price_data: {
             currency: currency.toLowerCase(),
             product_data: {
-              name: bookingId ? `Booking #${bookingId} Fare` : "Service Booking Fare",
+              name: bookingId
+                ? `Booking #${bookingId} Fare`
+                : "Service Booking Fare",
             },
             unit_amount: unitAmount,
           },
@@ -119,8 +133,8 @@ exports.createServicePayment = async (req, res) => {
       },
       success_url: "https://cabflow.co.uk/",
       cancel_url: "https://cabflow.co.uk/",
-    //   success_url: "https://www.mycabify.co.uk/payment-success?session_id={CHECKOUT_SESSION_ID}",
-    //   cancel_url: "https://www.mycabify.co.uk/payment-cancel",
+      //   success_url: "https://www.mycabify.co.uk/payment-success?session_id={CHECKOUT_SESSION_ID}",
+      //   cancel_url: "https://www.mycabify.co.uk/payment-cancel",
     });
 
     return res.status(200).json({
@@ -138,17 +152,23 @@ exports.createServicePayment = async (req, res) => {
   }
 };
 
-
 // ---------------------------------------------------------
 // 2. STRIPE WEBHOOK (/webhook/stripe/:companyId)
 // ---------------------------------------------------------
 exports.handleStripeWebhook = async (req, res) => {
   const companyId = Number(req.params.companyId);
   const signature = req.headers["stripe-signature"];
-  console.log("🔔 Stripe webhook hit for companyId:", companyId, "hasSig:", Boolean(signature));
+  console.log(
+    "🔔 Stripe webhook hit for companyId:",
+    companyId,
+    "hasSig:",
+    Boolean(signature),
+  );
 
   if (!companyId || Number.isNaN(companyId)) {
-    return res.status(400).json({ status: false, message: "Invalid companyId in webhook URL." });
+    return res
+      .status(400)
+      .json({ status: false, message: "Invalid companyId in webhook URL." });
   }
 
   try {
@@ -156,7 +176,8 @@ exports.handleStripeWebhook = async (req, res) => {
     if (!config || !config.stripe_secret_key || !config.endpoint_key) {
       return res.status(404).json({
         status: false,
-        message: "Stripe secret key or webhook endpoint_key missing for company.",
+        message:
+          "Stripe secret key or webhook endpoint_key missing for company.",
       });
     }
 
@@ -164,7 +185,11 @@ exports.handleStripeWebhook = async (req, res) => {
 
     let event;
     try {
-      event = stripe.webhooks.constructEvent(req.body, signature, config.endpoint_key.trim());
+      event = stripe.webhooks.constructEvent(
+        req.body,
+        signature,
+        config.endpoint_key.trim(),
+      );
     } catch (err) {
       console.error("Webhook signature verification failed:", err.message);
       return res.status(400).send(`Webhook Error: ${err.message}`);
@@ -174,11 +199,17 @@ exports.handleStripeWebhook = async (req, res) => {
       const session = event.data.object;
 
       if (session.payment_status === "paid") {
-        const bookingId = session.metadata?.booking_id ? Number(session.metadata.booking_id) : null;
+        const bookingId = session.metadata?.booking_id
+          ? Number(session.metadata.booking_id)
+          : null;
         const stripeCustomerId =
-          typeof session.customer === "string" ? session.customer : session.customer?.id || null;
+          typeof session.customer === "string"
+            ? session.customer
+            : session.customer?.id || null;
         const stripePaymentId =
-          typeof session.payment_intent === "string" ? session.payment_intent : session.id;
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.id;
 
         const updatedBooking = await BookingModel.markBookingAsPaid({
           bookingId,
@@ -212,9 +243,8 @@ exports.handleStripeWebhook = async (req, res) => {
     return res.status(200).json({ received: true });
   } catch (error) {
     console.error("Stripe webhook processing error:", error);
-    return res.status(500).json({ status: false, message: "Internal webhook error" });
+    return res
+      .status(500)
+      .json({ status: false, message: "Internal webhook error" });
   }
 };
-
-
-
