@@ -698,7 +698,7 @@ exports.updateBooking = async (req, res) => {
       });
     }
 
-   // ---------------------------------------------------------
+    // ---------------------------------------------------------
     // ARRAY FORMAT NORMALIZATION FOR RESPONSE
     // ---------------------------------------------------------
     let bookingArray = [];
@@ -726,7 +726,7 @@ exports.updateBooking = async (req, res) => {
       bookingArray = [updated];
     }
 
-   // JSON String fields parse karein
+    // JSON String fields parse karein
     const formattedBookings = bookingArray
       .filter((item) => item && typeof item === "object")
       .map(parseJSONFields);
