@@ -957,6 +957,7 @@ const Driver = {
       const driverFields = [
         "name",
         "username",
+        "subsidiary_id",
         "email",
         "password",
         "mobile",

@@ -7,6 +7,9 @@ const {
 
 const stripeClientCache = new Map();
 
+// ---------------------------------------------------------
+// GET STRIPE INSTANCE (Cached for performance)
+// ---------------------------------------------------------
 function getStripeInstance(secretKey) {
   if (!secretKey || !secretKey.trim()) {
     throw new Error("Stripe secret key is not configured for this company.");

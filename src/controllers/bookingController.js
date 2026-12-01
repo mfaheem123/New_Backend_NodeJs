@@ -698,26 +698,38 @@ exports.updateBooking = async (req, res) => {
       });
     }
 
-    // ---------------------------------------------------------
+   // ---------------------------------------------------------
     // ARRAY FORMAT NORMALIZATION FOR RESPONSE
     // ---------------------------------------------------------
     let bookingArray = [];
 
     if (Array.isArray(updated)) {
       bookingArray = updated;
+    } else if (Array.isArray(updated.bookings)) {
+      bookingArray = updated.bookings;
+    } else if (updated.booking && updated.return_booking) {
+      bookingArray = [updated.booking, updated.return_booking].filter(Boolean);
     } else if (updated.booking) {
       if (Array.isArray(updated.booking)) {
         bookingArray = updated.booking;
       } else if (typeof updated.booking === "object") {
-        // Agar response Object me Key-Values hain ("0": {}, "1": {})
-        bookingArray = Object.values(updated.booking);
+        // Agar numeric-keyed map ("0": {...}, "1": {...}) hai toh values lo,
+        // warna single booking object ko array mein wrap karo
+        const keys = Object.keys(updated.booking);
+        const isNumericMap =
+          keys.length > 0 && keys.every((k) => /^\d+$/.test(k));
+        bookingArray = isNumericMap
+          ? Object.values(updated.booking)
+          : [updated.booking];
       }
     } else {
       bookingArray = [updated];
     }
 
-    // JSON String fields parse karein
-    const formattedBookings = bookingArray.map(parseJSONFields);
+   // JSON String fields parse karein
+    const formattedBookings = bookingArray
+      .filter((item) => item && typeof item === "object")
+      .map(parseJSONFields);
 
     return res.status(200).json({
       success: true,
