@@ -1811,3 +1811,44 @@ exports.driverBiometricLogin = async (req, res) => {
       .json({ message: "An error occurred during biometric login" });
   }
 };
+
+
+// ---------------------------------------------------------
+// GET DRIVERS BY ZONE FOR PLOT / ZONE TAB
+// ---------------------------------------------------------
+exports.getZonePlotDrivers = async (req, res) => {
+  try {
+    const { company_id, subsidiary_id, available_only } = req.query;
+
+    if (!company_id) {
+      return res.status(400).json({
+        status: false,
+        message: "company_id is required",
+      });
+    }
+
+    const zones = await Driver.getZonePlotDrivers({
+      company_id,
+      subsidiary_id,
+      available_only,
+    });
+
+    const totalDriversInZones = zones.reduce(
+      (sum, z) => sum + z.driver_count,
+      0
+    );
+
+    return res.status(200).json({
+      status: true,
+      total_zones: zones.length,
+      total_drivers: totalDriversInZones,
+      zones,
+    });
+  } catch (err) {
+    console.error("❌ Error fetching zone plot drivers:", err);
+    return res.status(500).json({
+      status: false,
+      message: "Server error",
+    });
+  }
+};

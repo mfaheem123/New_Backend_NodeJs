@@ -2029,6 +2029,89 @@ LIMIT $${params.length - 1} OFFSET $${params.length};
       `;
     return db.query(query, [balance, driverId]);
   },
+
+  // ---------------------------------------------------------
+  // GET DRIVERS GROUPED BY ZONE FOR ZONE PLOT VIEW
+  // ---------------------------------------------------------
+  async getZonePlotDrivers({
+    company_id,
+    subsidiary_id = null,
+    available_only = false,
+  }) {
+    const params = [company_id];
+    const conditions = [
+      `d.session_status = 'logged_in'`,
+      `d.active = true`,
+      `d.company_id = $1`,
+      `d.zone IS NOT NULL`,
+      `TRIM(d.zone) <> ''`,
+    ];
+
+    if (subsidiary_id && subsidiary_id !== "all" && subsidiary_id !== "null") {
+      params.push(Number(subsidiary_id));
+      conditions.push(`d.subsidiary_id = $${params.length}`);
+    }
+
+    // Agar plot/zone mein sirf available/sinbin drivers chahiyein to available_only=true bhejein
+    if (available_only === true || available_only === "true") {
+      conditions.push(`d.driver_status IN ('Available', 'SinBin')`);
+    } else {
+      // Varna logged-in drivers jo unavailable/on-job nahi hain ya active shift mein hain
+      conditions.push(
+        `d.driver_status IN ('Available', 'SinBin', 'On Break')`
+      );
+    }
+
+    const query = `
+      SELECT 
+        d.id,
+        d.name,
+        d.username AS callsign,
+        d.zone,
+        d.latitude,
+        d.longitude,
+        d.driver_status,
+        d.booking_status,
+        d.session_status,
+        d.last_login_at,
+        d.has_pda,
+        d.subsidiary_id,
+        CASE WHEN d.use_company_vehicle = true THEN vt_cv.name ELSE vt_v.name END AS vehicle_type,
+        CASE WHEN d.use_company_vehicle = true THEN cv.vehicle_number ELSE v.vehicle_number END AS vehicle_no
+      FROM drivers d
+      LEFT JOIN company_vehicles cv ON cv.id = d.company_vehicle_id
+      LEFT JOIN vehicle_types vt_cv ON vt_cv.id = cv.vehicle_type_id
+      LEFT JOIN vehicles v ON v.id = d.vehicle_id
+      LEFT JOIN vehicle_types vt_v ON vt_v.id = v.vehicle_type_id
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY d.zone ASC, d.last_login_at ASC NULLS LAST, d.id ASC
+    `;
+
+    const { rows } = await db.query(query, params);
+
+    // Zone ke mutabiq group karein
+    const zoneMap = new Map();
+
+    for (const row of rows) {
+      const zoneKey = String(row.zone).trim();
+
+      if (!zoneMap.has(zoneKey)) {
+        zoneMap.set(zoneKey, {
+          zone: zoneKey,
+          driver_count: 0,
+          drivers: [],
+        });
+      }
+
+      const zoneEntry = zoneMap.get(zoneKey);
+      zoneEntry.drivers.push(row);
+      zoneEntry.driver_count = zoneEntry.drivers.length;
+    }
+
+    return Array.from(zoneMap.values());
+  },
+
+  
 };
 
 module.exports = Driver;

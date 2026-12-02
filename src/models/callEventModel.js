@@ -302,6 +302,8 @@ const getCallLogsByStatus = async ({
     }
   }
 
+
+
   if (mobile && String(mobile).trim() !== "") {
     conditions.push(`caller_id ILIKE $${idx++}`);
     params.push(`%${String(mobile).trim()}%`);
@@ -357,11 +359,15 @@ const getCallLogsByStatus = async ({
     safeOffset,
   ]);
 
+
+
   return {
     count: totalCount,
     call_logs: rowsResult.rows,
   };
 };
+
+
 
 
 module.exports = {

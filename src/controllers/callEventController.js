@@ -170,6 +170,9 @@ function normalizeStatus(status) {
   }
 }
 
+
+
+
 exports.receiveCallEvents = async (req, res) => {
   try {
     const { token, events } = req.body;
@@ -244,6 +247,8 @@ exports.receiveCallEvents = async (req, res) => {
   }
 };
 
+
+
 // GET Call Logs matching the reference format
 exports.getCallLogs = async (req, res) => {
   try {
@@ -286,6 +291,7 @@ exports.getCallLogs = async (req, res) => {
   }
 };
 
+
 exports.getCallEvents = async (req, res) => {
   try {
     const { token } = req.query;
@@ -311,6 +317,8 @@ exports.getCallEvents = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
+
+
 
 exports.deleteCallEvents = async (req, res) => {
   try {

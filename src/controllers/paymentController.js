@@ -243,6 +243,9 @@ exports.handleStripeWebhook = async (req, res) => {
       }
     }
 
+
+    
+
     return res.status(200).json({ received: true });
   } catch (error) {
     console.error("Stripe webhook processing error:", error);
