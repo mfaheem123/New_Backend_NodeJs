@@ -199,10 +199,12 @@ exports.receiveCallEvents = async (req, res) => {
         continue;
       }
 
+
       // Company find by dialed number
       const companyId = await CallEventModel.getCompanyIdByCallEvent(
         event.dialledNumber
       );
+
 
       if (!companyId) {
         console.warn("❌ Company not found:", event.dialledNumber);
@@ -214,15 +216,16 @@ exports.receiveCallEvents = async (req, res) => {
         status: normalizedStatus,
       };
 
+
       // Save raw event with company_id
       const savedEvent = await CallEventModel.insertSingleEvent(
-        batchId,
-        companyId,
-        normalizedEvent
+       batchId,
+      companyId,
+       normalizedEvent
       );
 
       // Update consolidated call_logs row
-      await CallEventModel.upsertCallLogFromEvent(companyId, normalizedEvent);
+    await CallEventModel.upsertCallLogFromEvent(companyId, normalizedEvent);
 
       // CLI only on first IN_USE
       if (normalizedStatus === "In use" && savedEvent.cli_triggered === false) {
