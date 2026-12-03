@@ -110,75 +110,75 @@ function buildDriverAuditDiff(oldDriver, newDriver) {
 
   // Vehicle fields
   const vehicleTrackFields = [
-    "vehicle_type_id",
-    "vehicle_number",
-    "make",
-    "model",
-    "color",
-    "owner",
-    "start_date",
-    "end_date",
-  ];
+  "vehicle_type_id",
+  "vehicle_number",
+  "make",
+  "model",
+  "color",
+  "owner",
+  "start_date",
+  "end_date",
+];
 
-  const oldVeh = oldDriver?.vehicle || {};
-  const newVeh = newDriver?.vehicle || {};
+const oldVeh = oldDriver?.vehicle || {};
+const newVeh = newDriver?.vehicle || {};
 
-  for (const field of vehicleTrackFields) {
-    const oldStr = formatVal(oldVeh[field]);
-    const newStr = formatVal(newVeh[field]);
+for (const field of vehicleTrackFields) {
+  const oldStr = formatVal(oldVeh[field]);
+  const newStr = formatVal(newVeh[field]);
 
-    if (oldStr !== newStr) {
-      previous.push(`${field}: ${oldStr}`);
-      next.push(`${field}: ${newStr}`);
-    }
+  if (oldStr !== newStr) {
+    previous.push(`${field}: ${oldStr}`);
+    next.push(`${field}: ${newStr}`);
+  }
   }
 
   // ✅ Log book number & document check
-  const oldLogBook = formatVal(oldVeh?.log_book?.log_book_number);
-  const newLogBook = formatVal(newVeh?.log_book?.log_book_number);
-  if (oldLogBook !== newLogBook) {
-    previous.push(`log_book_number: ${oldLogBook}`);
-    next.push(`log_book_number: ${newLogBook}`);
-  }
+const oldLogBook = formatVal(oldVeh?.log_book?.log_book_number);
+const newLogBook = formatVal(newVeh?.log_book?.log_book_number);
+if (oldLogBook !== newLogBook) {
+  previous.push(`log_book_number: ${oldLogBook}`);
+  next.push(`log_book_number: ${newLogBook}`);
+}
 
-  const oldLogBookDoc = formatVal(oldVeh?.log_book?.log_book_document);
-  const newLogBookDoc = formatVal(newVeh?.log_book?.log_book_document);
-  if (oldLogBookDoc !== newLogBookDoc) {
-    previous.push(`log_book_document: ${oldLogBookDoc}`);
-    next.push(`log_book_document: ${newLogBookDoc}`);
+const oldLogBookDoc = formatVal(oldVeh?.log_book?.log_book_document);
+const newLogBookDoc = formatVal(newVeh?.log_book?.log_book_document);
+if (oldLogBookDoc !== newLogBookDoc) {
+   previous.push(`log_book_document: ${oldLogBookDoc}`);
+   next.push(`log_book_document: ${newLogBookDoc}`);
   }
 
   // ✅ Other document files inside vehicle object (MOT, PHC, Insurance, etc.)
-  const docKeys = [
-    ["mot", "mot_document"],
-    ["mot2", "mot2_document"],
-    ["insurance", "insurance_document"],
-    ["phc_vehicle", "phc_vehicle_document"],
-    ["road_tax", "road_tax_document"],
-    ["rental_agreement", "rental_agreement_document"],
-    ["v5_registration", "v5_registration_document"],
-    ["licence", "licence_document"],
-    ["phc_driver", "phc_driver_document"],
+const docKeys = [
+  ["mot", "mot_document"],
+  ["mot2", "mot2_document"],
+ ["insurance", "insurance_document"],
+  ["phc_vehicle", "phc_vehicle_document"],
+  ["road_tax", "road_tax_document"],
+   ["rental_agreement", "rental_agreement_document"],
+   ["v5_registration", "v5_registration_document"],
+   ["licence", "licence_document"],
+  ["phc_driver", "phc_driver_document"],
   ];
 
-  for (const [section, docField] of docKeys) {
-    const oldDoc = formatVal(oldVeh?.[section]?.[docField]);
-    const newDoc = formatVal(newVeh?.[section]?.[docField]);
-    if (oldDoc !== newDoc) {
-      previous.push(`${docField}: ${oldDoc}`);
-      next.push(`${docField}: ${newDoc}`);
-    }
+for (const [section, docField] of docKeys) {
+const oldDoc = formatVal(oldVeh?.[section]?.[docField]);
+const newDoc = formatVal(newVeh?.[section]?.[docField]);
+if (oldDoc !== newDoc) {
+    previous.push(`${docField}: ${oldDoc}`);
+     next.push(`${docField}: ${newDoc}`);
   }
+}
 
   // Attributes JSON comparison
-  const oldAttr = JSON.stringify(oldDriver?.attributes || []);
-  const newAttr = JSON.stringify(newDriver?.attributes || []);
-  if (oldAttr !== newAttr) {
-    previous.push(`attributes: ${oldAttr}`);
-    next.push(`attributes: ${newAttr}`);
-  }
+const oldAttr = JSON.stringify(oldDriver?.attributes || []);
+const newAttr = JSON.stringify(newDriver?.attributes || []);
+if (oldAttr !== newAttr) {
+  previous.push(`attributes: ${oldAttr}`);
+  next.push(`attributes: ${newAttr}`);
+}
 
-  return { previous, next };
+return { previous, next };
 }
 
 function normalizeDateFields(obj) {
@@ -400,53 +400,59 @@ exports.create = async (req, res) => {
       });
     }
 
-    // Check if mobile number exists
-    const mobileNumber = req.body.mobile
-      ? String(req.body.mobile).trim()
-      : null;
 
-    if (mobileNumber) {
-      const mobileExists = await Driver.checkMobileNumberExists(
-        mobileNumber,
-        req.body.company_id,
-      );
-      if (mobileExists) {
-        return res.status(400).json({
-          message: "Mobile Number Already Exists",
-        });
-      }
+
+    // Check if mobile number exists
+  const mobileNumber = req.body.mobile
+    ? String(req.body.mobile).trim()
+    : null;
+
+  if (mobileNumber) {
+     const mobileExists = await Driver.checkMobileNumberExists(
+      mobileNumber,
+      req.body.company_id,
+    );
+     if (mobileExists) {
+       return res.status(400).json({
+         message: "Mobile Number Already Exists",
+       });
     }
+  }
 
     const driverData = cleanEmptyToNull(req.body);
     const result = await Driver.create(driverData);
 
     const fullDriver = await Driver.getById(result.id);
 
-    // 🔥 DRIVER CREATE AUDIT LOG
-    try {
-      await AuditModel.createAuditLog({
-        type: "driver",
-        operation: "activity",
-        previous: [],
-        next: ["driver created"],
-        employee_id: req.user?.id || req.body.employee_id || null,
-        booking_id: null,
-        driver_id: fullDriver.id,
-        company_id: fullDriver.company_id || req.body.company_id || 1,
-      });
-    } catch (auditErr) {
-      console.error("❌ Driver Create Audit Error:", auditErr.message);
-    }
 
-    res.status(200).json({
-      status: true,
-      message: "Driver created successfully",
-      driver: fullDriver,
+
+    // 🔥 DRIVER CREATE AUDIT LOG
+  try {
+    await AuditModel.createAuditLog({
+      type: "driver",
+      operation: "activity",
+      previous: [],
+      next: ["driver created"],
+      employee_id: req.user?.id || req.body.employee_id || null,
+      booking_id: null,
+      driver_id: fullDriver.id,
+      company_id: fullDriver.company_id || req.body.company_id || 1,
     });
-  } catch (err) {
-    console.error("❌ Error creating driver:", err);
-    res.status(500).json({ status: false, error: err.message });
+  } catch (auditErr) {
+    console.error("❌ Driver Create Audit Error:", auditErr.message);
   }
+
+  res.status(200).json({
+    status: true,
+    message: "Driver created successfully",
+    driver: fullDriver,
+  });
+
+} 
+catch (err) {
+  console.error("❌ Error creating driver:", err);
+  res.status(500).json({ status: false, error: err.message });
+}
 };
 
 // ---------------------------------------------------------
@@ -782,31 +788,33 @@ exports.update = async (req, res) => {
       updatedDriver,
     );
 
-    if (next.length > 0) {
-      try {
-        await AuditModel.createAuditLog({
-          type: "driver",
-          operation: "update",
-          previous,
-          next,
-          employee_id: req.user?.id || req.body.employee_id || null,
-          booking_id: null,
-          driver_id: Number(driverId),
-          company_id: updatedDriver.company_id || companyId || 1,
-        });
-      } catch (auditErr) {
-        console.error("❌ Driver Update Audit Error:", auditErr.message);
-      }
+  if (next.length > 0) {
+    try {
+      await AuditModel.createAuditLog({
+        type: "driver",
+        operation: "update",
+         previous,
+        next,
+        employee_id: req.user?.id || req.body.employee_id || null,
+        booking_id: null,
+        driver_id: Number(driverId),
+        company_id: updatedDriver.company_id || companyId || 1,
+      });
+    } 
+    catch (auditErr) {
+      console.error("❌ Driver Update Audit Error:", auditErr.message);
+    }
     }
 
     res.status(200).json({
-      status: true,
-      message: "Driver updated successfully",
-      driver: updatedDriver,
-    });
-  } catch (err) {
-    console.error("❌ Error updating driver:", err);
-    res.status(500).json({ status: false, error: err.message });
+    status: true,
+    message: "Driver updated successfully",
+    driver: updatedDriver,
+  });
+  } 
+  catch (err) {
+  console.error("❌ Error updating driver:", err);
+  res.status(500).json({ status: false, error: err.message });
   }
 };
 

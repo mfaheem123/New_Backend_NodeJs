@@ -173,6 +173,8 @@ async function generateUniqueDriverAccessToken(db) {
   }
 }
 
+
+
 const Driver = {
   // ---------------------------------------------------------
   // CHECK IF USERNAME EXISTS
@@ -187,6 +189,8 @@ const Driver = {
     const result = await db.query(query, [username, company_id]);
     return result.rows.length > 0;
   },
+
+
 
   // ---------------------------------------------------------
   // CHECK IF MOBILE NUMBER EXISTS
@@ -204,6 +208,8 @@ const Driver = {
     return result.rows.length > 0;
   },
 
+
+
   // ---------------------------------------------------------
   // CREATE DRIVER WITH DOCUMENTS
   // ---------------------------------------------------------
@@ -212,12 +218,12 @@ const Driver = {
       await db.query("BEGIN");
 
       // Hash password
-      const hashedPassword = await bcrypt.hash(data.password, 10);
-      const driverAccessToken = await generateUniqueDriverAccessToken(db);
-      // const company_id = 1;
+     const hashedPassword = await bcrypt.hash(data.password, 10);
+    const driverAccessToken = await generateUniqueDriverAccessToken(db);
+    
       // Normalize empty fields
-      Object.keys(data).forEach((key) => {
-        if (data[key] === "" || data[key] === undefined) data[key] = null;
+    Object.keys(data).forEach((key) => {
+      if (data[key] === "" || data[key] === undefined) data[key] = null;
       });
 
       const {
@@ -228,17 +234,17 @@ const Driver = {
         ...driver
       } = data;
 
-      let companyVehicleId = null;
-      let useCompanyVehicle = false;
-      let vehicleId = null;
+    let companyVehicleId = null;
+    let useCompanyVehicle = false;
+    let vehicleId = null;
 
       // 🟢 Handle company vehicle mapping
-      if (driver.use_company_vehicle && driver.company_vehicle_id) {
-        companyVehicleId = driver.company_vehicle_id;
-        useCompanyVehicle = true;
+    if (driver.use_company_vehicle && driver.company_vehicle_id) {
+      companyVehicleId = driver.company_vehicle_id;
+      useCompanyVehicle = true;
 
         // 1️⃣ Fetch company vehicle details
-        const { rows: companyVehicleRows } = await db.query(
+      const { rows: companyVehicleRows } = await db.query(
           `SELECT 
             mot_number, mot_expiry, mot2_number, mot2_expiry,
             insurance_number, insurance_expiry,
@@ -249,22 +255,22 @@ const Driver = {
 
         const companyVehicle = companyVehicleRows[0];
 
-        if (companyVehicle) {
+      if (companyVehicle) {
           // 2️⃣ Copy company vehicle document fields to driver
-          driver.mot_number = companyVehicle.mot_number ?? null;
-          driver.mot_expiry = companyVehicle.mot_expiry ?? null;
-          driver.mot2_number = companyVehicle.mot2_number ?? null;
-          driver.mot2_expiry = companyVehicle.mot2_expiry ?? null;
-          driver.insurance_number = companyVehicle.insurance_number ?? null;
-          driver.insurance_expiry = companyVehicle.insurance_expiry ?? null;
-          driver.phc_vehicle_number = companyVehicle.phc_vehicle_number ?? null;
-          driver.phc_vehicle_expiry = companyVehicle.phc_vehicle_expiry ?? null;
-          driver.road_tax_number = companyVehicle.road_tax_number ?? null;
-          driver.road_tax_expiry = companyVehicle.road_tax_expiry ?? null;
-          driver.v5_registration_number =
-            companyVehicle.v5_registration_number ?? null;
-          driver.v5_registration_expiry =
-            companyVehicle.v5_registration_expiry ?? null;
+         driver.mot_number = companyVehicle.mot_number ?? null;
+driver.mot_expiry = companyVehicle.mot_expiry ?? null;
+driver.mot2_number = companyVehicle.mot2_number ?? null;
+driver.mot2_expiry = companyVehicle.mot2_expiry ?? null;
+driver.insurance_number = companyVehicle.insurance_number ?? null;
+driver.insurance_expiry = companyVehicle.insurance_expiry ?? null;
+driver.phc_vehicle_number = companyVehicle.phc_vehicle_number ?? null;
+driver.phc_vehicle_expiry = companyVehicle.phc_vehicle_expiry ?? null;
+driver.road_tax_number = companyVehicle.road_tax_number ?? null;
+driver.road_tax_expiry = companyVehicle.road_tax_expiry ?? null;
+driver.v5_registration_number =
+companyVehicle.v5_registration_number ?? null;
+driver.v5_registration_expiry =
+companyVehicle.v5_registration_expiry ?? null;
           driver.rental_agreement_number =
             companyVehicle.rental_agreement_number ?? null;
           driver.rental_agreement_expiry =
@@ -2047,17 +2053,17 @@ LIMIT $${params.length - 1} OFFSET $${params.length};
       `TRIM(d.zone) <> ''`,
     ];
 
-    if (subsidiary_id && subsidiary_id !== "all" && subsidiary_id !== "null") {
-      params.push(Number(subsidiary_id));
-      conditions.push(`d.subsidiary_id = $${params.length}`);
-    }
+if (subsidiary_id && subsidiary_id !== "all" && subsidiary_id !== "null") {
+   params.push(Number(subsidiary_id));
+conditions.push(`d.subsidiary_id = $${params.length}`);
+}
 
     // Agar plot/zone mein sirf available/sinbin drivers chahiyein to available_only=true bhejein
-    if (available_only === true || available_only === "true") {
-      conditions.push(`d.driver_status IN ('Available', 'SinBin')`);
-    } else {
-      // Varna logged-in drivers jo unavailable/on-job nahi hain ya active shift mein hain
-      conditions.push(
+if (available_only === true || available_only === "true") {
+conditions.push(`d.driver_status IN ('Available', 'SinBin')`);
+} else {
+// Varna logged-in drivers jo unavailable/on-job nahi hain ya active shift mein hain
+conditions.push(
         `d.driver_status IN ('Available', 'SinBin', 'On Break')`
       );
     }
@@ -2095,20 +2101,20 @@ LIMIT $${params.length - 1} OFFSET $${params.length};
     for (const row of rows) {
       const zoneKey = String(row.zone).trim();
 
-      if (!zoneMap.has(zoneKey)) {
-        zoneMap.set(zoneKey, {
-          zone: zoneKey,
-          driver_count: 0,
-          drivers: [],
-        });
+if (!zoneMap.has(zoneKey)) {
+zoneMap.set(zoneKey, {
+zone: zoneKey,
+driver_count: 0,
+drivers: [],
+});
       }
 
-      const zoneEntry = zoneMap.get(zoneKey);
-      zoneEntry.drivers.push(row);
-      zoneEntry.driver_count = zoneEntry.drivers.length;
+const zoneEntry = zoneMap.get(zoneKey);
+zoneEntry.drivers.push(row);
+zoneEntry.driver_count = zoneEntry.drivers.length;
     }
 
-    return Array.from(zoneMap.values());
+return Array.from(zoneMap.values());
   },
 
   

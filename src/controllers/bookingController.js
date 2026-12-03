@@ -457,7 +457,7 @@ exports.getBookingByTabs = async (req, res) => {
       case 1:
         tabName = "TODAY BOOKINGS";
         tabWhere = `
-          DATE(b.pickup_date) = CURRENT_DATE
+          DATE(b.pickup_date) = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/London')::date
           AND b.booking_status_id IN (1, 4, 5, 13, 8, 2)
           AND b.trash = false
           AND b.quotation = false
@@ -470,7 +470,7 @@ exports.getBookingByTabs = async (req, res) => {
       case 2:
         tabName = "PRE BOOKINGS";
         tabWhere = `
-        DATE(b.pickup_date) > CURRENT_DATE 
+        DATE(b.pickup_date) > (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/London')::date
         AND b.booking_status_id NOT IN (11) 
         AND b.trash = false 
         AND b.quotation = false`;
@@ -583,10 +583,11 @@ exports.getBookingByTabs = async (req, res) => {
       tabName = `DUE IN ${jobDue} MIN`;
 
       tabWhere += `
-        AND (
-          b.pickup_date::date + TRIM(b.pickup_time)::time
-          ) BETWEEN NOW() AND NOW() + INTERVAL '${jobDue} minutes'
-        `;
+    AND (
+      b.pickup_date::date + TRIM(b.pickup_time)::time
+    ) BETWEEN (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/London')::timestamp
+          AND ((CURRENT_TIMESTAMP AT TIME ZONE 'Europe/London') + make_interval(mins => ${jobDue}))::timestamp
+  `;
 
       orderBy = `
         (b.pickup_date::date + TRIM(b.pickup_time)::time) ASC
@@ -3646,28 +3647,28 @@ exports.getAllMultiBookings = async (req, res) => {
 // ---------------------------------------------------------
 exports.getBookingsBySpecificMultiBookingId = async (req, res) => {
   try {
-    const { multiBookingId, reference_number, pickup_date, journey_type_id } =
-      req.query;
+  const { multiBookingId, reference_number, pickup_date, journey_type_id } =
+    req.query;
 
-    if (!multiBookingId) {
-      return res.status(400).json({
-        success: false,
-        message: "Multi Booking ID is required",
-      });
-    }
+  if (!multiBookingId) {
+    return res.status(400).json({
+       success: false,
+      message: "Multi Booking ID is required",
+    });
+  }
 
     // Search filters object banayein
-    const filters = {
-      reference_number,
-      pickup_date,
-      journey_type_id,
-    };
+  const filters = {
+    reference_number,
+    pickup_date,
+    journey_type_id,
+  };
 
     // Call Model Function
-    const bookings = await fetchBookingsByMultiBookingId(
-      multiBookingId,
-      filters,
-    );
+  const bookings = await fetchBookingsByMultiBookingId(
+    multiBookingId,
+    filters,
+  );
 
     // Parse JSON fields agar zaroorat ho (jaise viapoints, notes, etc.)
     const bookingsData = bookings.map((row) => parseJSONFields(row));
@@ -3686,6 +3687,8 @@ exports.getBookingsBySpecificMultiBookingId = async (req, res) => {
     });
   }
 };
+
+
 
 // ---------------------------------------------------------
 // UPDATE MULTI BOOKINGS BY IDS
@@ -3739,6 +3742,8 @@ exports.updateMultiBookings = async (req, res) => {
     });
   }
 };
+
+
 
 // ---------------------------------------------------------
 // GET PRE BOOKINGS FOR CUSTOMER PRE INVOICE
@@ -3854,6 +3859,8 @@ exports.getBookingsForCustomerPreInvoice = async (req, res) => {
   }
 };
 
+
+
 // ---------------------------------------------------------
 // GET DRIVER PCO REPORT
 // ---------------------------------------------------------
@@ -3878,6 +3885,8 @@ exports.getDriverPcoReport = async (req, res) => {
     });
   }
 };
+
+
 
 // ---------------------------------------------------------
 // GET VEHICLE PCO REPORT
