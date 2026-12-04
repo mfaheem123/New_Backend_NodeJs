@@ -172,7 +172,9 @@ function normalizeStatus(status) {
 
 
 
-
+// ---------------------------------------------------------
+  // RECEIVE CALL EVENTS FROM VIP VOIP
+  // ---------------------------------------------------------
 exports.receiveCallEvents = async (req, res) => {
   try {
     const { token, events } = req.body;
@@ -252,7 +254,9 @@ exports.receiveCallEvents = async (req, res) => {
 
 
 
-// GET Call Logs matching the reference format
+// ---------------------------------------------------------
+  // GET CALL LOGS BY STATUS (WITH OPTIONAL FILTERS)
+  // ---------------------------------------------------------
 exports.getCallLogs = async (req, res) => {
   try {
     const {
@@ -294,7 +298,9 @@ exports.getCallLogs = async (req, res) => {
   }
 };
 
-
+// ---------------------------------------------------------
+  // GET CALL EVENTS BY TOKEN
+  // ---------------------------------------------------------
 exports.getCallEvents = async (req, res) => {
   try {
     const { token } = req.query;
@@ -322,7 +328,9 @@ exports.getCallEvents = async (req, res) => {
 };
 
 
-
+// ---------------------------------------------------------
+  // DELETE CALL EVENTS BY TOKEN
+  // ---------------------------------------------------------
 exports.deleteCallEvents = async (req, res) => {
   try {
     const { token } = req.query;

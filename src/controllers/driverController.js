@@ -1702,21 +1702,21 @@ exports.driverForcedLogout = async (req, res) => {
   }
 
   try {
-    const driver = await Driver.getById(driverId);
-    if (!driver) {
-      return res.status(404).json({ message: "Driver not found" });
-    }
+const driver = await Driver.getById(driverId);
+if (!driver) {
+return res.status(404).json({ message: "Driver not found" });
+}
 
     //Check Active Booking
-    const checkActiveBooking =
-      await bookingModel.hasActiveBookingToday(driverId);
+const checkActiveBooking =
+await bookingModel.hasActiveBookingToday(driverId);
 
-    if (checkActiveBooking.has_active === true) {
-      return res
-        .status(400)
-        .json({
-          message: "Driver Has Active Booking You Cannot Logged Out Driver",
-        });
+if (checkActiveBooking.has_active === true) {
+return res
+.status(400)
+.json({
+message: "Driver Has Active Booking You Cannot Logged Out Driver",
+});
     }
 
     // Send Forced Logout Notification to Driver
@@ -1739,11 +1739,11 @@ exports.driverForcedLogout = async (req, res) => {
     // notifyDriverLogout(Number(driverId), io);
 
     return res.status(200).json({
-      status: true,
-      message: "Forced Logout successful",
-      driverId: driverId,
-      session_status: "logged_out",
-    });
+    status: true,
+    message: "Forced Logout successful",
+    driverId: driverId,
+    session_status: "logged_out",
+  });
   } catch (error) {
     console.error("Forced Logout Error:", error);
     res.status(500).json({
@@ -1757,30 +1757,30 @@ exports.driverForcedLogout = async (req, res) => {
 // DRIVER BIOMETRIC (FINGERPRINT / FACE ID) LOGIN WITH LOCATION & ZONE
 // ---------------------------------------------------------
 exports.driverBiometricLogin = async (req, res) => {
-  const { driver_id, latitude, longitude, fcm_token, zone } = req.body;
+const { driver_id, latitude, longitude, fcm_token, zone } = req.body;
 
-  console.log(
-    "🚀 INCOMING DRIVER BIOMETRIC LOGIN BODY:",
-    JSON.stringify(req.body, null, 2),
-  );
+console.log(
+   "🚀 INCOMING DRIVER BIOMETRIC LOGIN BODY:",
+JSON.stringify(req.body, null, 2),
+);
 
-  try {
+try {
     // 1. Driver ko ID se find karein (Kyunki biometric success hone ke baad app ke paas driver_id ya stored token hoga)
-    const driver = await Driver.getById(driver_id);
+const driver = await Driver.getById(driver_id);
 
-    if (!driver) {
-      return res.status(404).json({ message: "Driver not found" });
-    }
+if (!driver) {
+return res.status(404).json({ message: "Driver not found" });
+}
 
-    if (!driver.active) {
-      return res.status(401).json({ message: "Your account is inactive" });
+if (!driver.active) {
+return res.status(401).json({ message: "Your account is inactive" });
     }
 
     // Check agar already logged in hai (optional: agar aap chahte hain ke biometric se direct session refresh ho jaye toh ye check hata bhi sakte hain)
-    if (driver.session_status === "logged_in") {
+if (driver.session_status === "logged_in") {
       // Agar session already active hai, toh aap naya token return kar sakte hain ya login allow kar sakte hain
-      console.log(
-        "⚠️ Driver session already logged in, refreshing session via biometric...",
+console.log(
+"⚠️ Driver session already logged in, refreshing session via biometric...",
       );
     }
 
@@ -1796,27 +1796,30 @@ exports.driverBiometricLogin = async (req, res) => {
     await DriverShiftHistory.createLoginShift(driver.id, latitude, longitude);
 
     // 5. FCM Token update karein agar aya ho
-    if (fcm_token) {
-      await Driver.updateDriverFcmToken(driver.id, fcm_token);
-    }
+  if (fcm_token) {
+    await Driver.updateDriverFcmToken(driver.id, fcm_token);
+  }
 
     // 6. Updated driver data fetch karein response aur socket ke liye
-    const updatedDriver = await Driver.getLoginDriverById(driver.id);
-    const updatedDriverSocket = await Driver.getById(driver.id);
+  const updatedDriver = await Driver.getLoginDriverById(driver.id);
+  const updatedDriverSocket = await Driver.getById(driver.id);
+
 
     // 7. Socket Notification Trigger karein (Same as normal login)
-    notifyDriverLogin(updatedDriverSocket);
+  notifyDriverLogin(updatedDriverSocket);
 
-    return res.status(200).json({
-      message: "Biometric login successful",
-      driverInfo: updatedDriver,
-      token: token,
-    });
-  } catch (error) {
-    console.error("Biometric Login Error:", error);
-    return res
-      .status(500)
-      .json({ message: "An error occurred during biometric login" });
+  return res.status(200).json({
+    message: "Biometric login successful",
+    driverInfo: updatedDriver,
+    token: token,
+  });
+
+  } 
+  catch (error) {
+  console.error("Biometric Login Error:", error);
+  return res
+    .status(500)
+    .json({ message: "An error occurred during biometric login" });
   }
 };
 

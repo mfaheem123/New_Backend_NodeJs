@@ -11,7 +11,7 @@ pool.on("error", (err) => logger.error("Postgres pool error", err));
 pool
   .connect()
   .then((client) => {
-    console.log("✅ Database connected successfully!");
+    console.log("✅ DATABASE CONNECTED SUCCESSFULLY!");
     client.release(); // connection wapas pool me release kar dena
   })
   .catch((err) => {

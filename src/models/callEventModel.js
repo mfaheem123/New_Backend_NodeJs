@@ -1,6 +1,8 @@
 const db = require("../db");
 
-// Create Batch
+// ---------------------------------------------------------
+  // CREATE BATCH FOR CALL EVENTS
+  // ---------------------------------------------------------
 const createBatch = async (token) => {
   const result = await db.query(
     `INSERT INTO call_event_batches (token)
@@ -34,7 +36,10 @@ const createBatch = async (token) => {
 //   return result.rows[0];
 // };
 
-// ✅ INSERT SINGLE EVENT (IMPORTANT) WITH COMPANY ID
+
+// ---------------------------------------------------------
+  // ✅ INSERT SINGLE EVENT (IMPORTANT) WITH COMPANY ID
+  // ---------------------------------------------------------
 const insertSingleEvent = async (batchId, companyId, e) => {
   const eventTime = Number(e.time) || Math.floor(Date.now() / 1000);
 
@@ -62,7 +67,10 @@ const insertSingleEvent = async (batchId, companyId, e) => {
 };
 
 
-// Upsert & transition call_logs from normalized call_events
+
+// ---------------------------------------------------------
+  // UPSERT & TRANSITION CALL LOGS FROM NORMALIZED CALL EVENTS
+  // ---------------------------------------------------------
 const upsertCallLogFromEvent = async (companyId, e) => {
   const rawCallId = e.callId ? String(e.callId).trim() : "";
   const eventEpochSec = Number(e.time) || Math.floor(Date.now() / 1000);
@@ -185,14 +193,20 @@ const upsertCallLogFromEvent = async (companyId, e) => {
 
 
 
-// ✅ MARK CLI TRIGGERED
+ 
+// ---------------------------------------------------------
+  // MARK CLI TRIGGERED
+  // ---------------------------------------------------------
 const markCliTriggered = async (id) => {
   await db.query(`UPDATE call_events SET cli_triggered = true WHERE id = $1`, [
     id,
   ]);
 };
 
-// Get Events By Token
+
+// ---------------------------------------------------------
+  // RECEIVE CALL EVENTS BY TOKEN FROM VIP VOIP
+  // ---------------------------------------------------------
 const getEventsByToken = async (token) => {
   const result = await db.query(
     `
@@ -207,7 +221,9 @@ const getEventsByToken = async (token) => {
   return result.rows;
 };
 
-// Delete Events By Token
+// ---------------------------------------------------------
+  // DELETE CALL EVENTS BY TOKEN
+  // ---------------------------------------------------------
 const deleteEventsByToken = async (token) => {
   const result = await db.query(
     `DELETE FROM call_event_batches WHERE token = $1`,
@@ -232,7 +248,10 @@ const deleteEventsByToken = async (token) => {
 //   return result.rows[0]?.id || null;
 // };
 
-// Find company ID by dialed number (normalizes leading '+' or '44'/'0' if needed)
+
+// ---------------------------------------------------------
+  // GET COMANY ID BY CALL EVENT (NORMALIZED)
+  // ---------------------------------------------------------
 const getCompanyIdByCallEvent = async (number) => {
   if (!number) return null;
 
@@ -260,7 +279,10 @@ const getCompanyIdByCallEvent = async (number) => {
 };
 
 
-// Fetch formatted Call Logs with filters & pagination
+
+// ---------------------------------------------------------
+  // GET CALL LOGS BY STATUS (WITH OPTIONAL FILTERS)
+  // ---------------------------------------------------------
 const getCallLogsByStatus = async ({
   companyId,
   status,
