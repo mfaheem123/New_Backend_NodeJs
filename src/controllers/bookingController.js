@@ -419,7 +419,7 @@ exports.getBookingByTabs = async (req, res) => {
     const tabId = parseInt(req.params.id);
     const jobDue =
       Number.isInteger(parseInt(req.query.job_due)) &&
-        parseInt(req.query.job_due) > 0
+      parseInt(req.query.job_due) > 0
         ? parseInt(req.query.job_due)
         : null;
 
@@ -3647,28 +3647,28 @@ exports.getAllMultiBookings = async (req, res) => {
 // ---------------------------------------------------------
 exports.getBookingsBySpecificMultiBookingId = async (req, res) => {
   try {
-  const { multiBookingId, reference_number, pickup_date, journey_type_id } =
-    req.query;
+    const { multiBookingId, reference_number, pickup_date, journey_type_id } =
+      req.query;
 
-  if (!multiBookingId) {
-    return res.status(400).json({
-       success: false,
-      message: "Multi Booking ID is required",
-    });
-  }
+    if (!multiBookingId) {
+      return res.status(400).json({
+        success: false,
+        message: "Multi Booking ID is required",
+      });
+    }
 
     // Search filters object banayein
-  const filters = {
-    reference_number,
-    pickup_date,
-    journey_type_id,
-  };
+    const filters = {
+      reference_number,
+      pickup_date,
+      journey_type_id,
+    };
 
     // Call Model Function
-  const bookings = await fetchBookingsByMultiBookingId(
-    multiBookingId,
-    filters,
-  );
+    const bookings = await fetchBookingsByMultiBookingId(
+      multiBookingId,
+      filters,
+    );
 
     // Parse JSON fields agar zaroorat ho (jaise viapoints, notes, etc.)
     const bookingsData = bookings.map((row) => parseJSONFields(row));
@@ -3687,8 +3687,6 @@ exports.getBookingsBySpecificMultiBookingId = async (req, res) => {
     });
   }
 };
-
-
 
 // ---------------------------------------------------------
 // UPDATE MULTI BOOKINGS BY IDS
@@ -3742,8 +3740,6 @@ exports.updateMultiBookings = async (req, res) => {
     });
   }
 };
-
-
 
 // ---------------------------------------------------------
 // GET PRE BOOKINGS FOR CUSTOMER PRE INVOICE
@@ -3859,8 +3855,6 @@ exports.getBookingsForCustomerPreInvoice = async (req, res) => {
   }
 };
 
-
-
 // ---------------------------------------------------------
 // GET DRIVER PCO REPORT
 // ---------------------------------------------------------
@@ -3885,8 +3879,6 @@ exports.getDriverPcoReport = async (req, res) => {
     });
   }
 };
-
-
 
 // ---------------------------------------------------------
 // GET VEHICLE PCO REPORT

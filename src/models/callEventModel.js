@@ -1,8 +1,8 @@
 const db = require("../db");
 
 // ---------------------------------------------------------
-  // CREATE BATCH FOR CALL EVENTS
-  // ---------------------------------------------------------
+// CREATE BATCH FOR CALL EVENTS
+// ---------------------------------------------------------
 const createBatch = async (token) => {
   const result = await db.query(
     `INSERT INTO call_event_batches (token)
@@ -36,10 +36,9 @@ const createBatch = async (token) => {
 //   return result.rows[0];
 // };
 
-
 // ---------------------------------------------------------
-  // ✅ INSERT SINGLE EVENT (IMPORTANT) WITH COMPANY ID
-  // ---------------------------------------------------------
+// ✅ INSERT SINGLE EVENT (IMPORTANT) WITH COMPANY ID
+// ---------------------------------------------------------
 const insertSingleEvent = async (batchId, companyId, e) => {
   const eventTime = Number(e.time) || Math.floor(Date.now() / 1000);
 
@@ -60,17 +59,15 @@ const insertSingleEvent = async (batchId, companyId, e) => {
       e.callerId || "",
       e.status,
       eventTime,
-    ]
+    ],
   );
 
   return result.rows[0];
 };
 
-
-
 // ---------------------------------------------------------
-  // UPSERT & TRANSITION CALL LOGS FROM NORMALIZED CALL EVENTS
-  // ---------------------------------------------------------
+// UPSERT & TRANSITION CALL LOGS FROM NORMALIZED CALL EVENTS
+// ---------------------------------------------------------
 const upsertCallLogFromEvent = async (companyId, e) => {
   const rawCallId = e.callId ? String(e.callId).trim() : "";
   const eventEpochSec = Number(e.time) || Math.floor(Date.now() / 1000);
@@ -86,7 +83,7 @@ const upsertCallLogFromEvent = async (companyId, e) => {
     try {
       const custRes = await db.query(
         `SELECT name FROM customers WHERE mobile = $1 LIMIT 1`,
-        [e.callerId]
+        [e.callerId],
       );
       customerName = custRes.rows[0]?.name || "";
     } catch (_) {
@@ -124,7 +121,7 @@ const upsertCallLogFromEvent = async (companyId, e) => {
         eventEpochSec,
         eventTs,
         customerName,
-      ]
+      ],
     );
   } else if (e.status === "In use") {
     await db.query(
@@ -153,7 +150,7 @@ const upsertCallLogFromEvent = async (companyId, e) => {
         eventEpochSec,
         eventTs,
         customerName,
-      ]
+      ],
     );
   } else if (e.status === "Idle") {
     await db.query(
@@ -185,28 +182,23 @@ const upsertCallLogFromEvent = async (companyId, e) => {
         eventEpochSec,
         eventTs,
         customerName,
-      ]
+      ],
     );
   }
 };
 
-
-
-
- 
 // ---------------------------------------------------------
-  // MARK CLI TRIGGERED
-  // ---------------------------------------------------------
+// MARK CLI TRIGGERED
+// ---------------------------------------------------------
 const markCliTriggered = async (id) => {
   await db.query(`UPDATE call_events SET cli_triggered = true WHERE id = $1`, [
     id,
   ]);
 };
 
-
 // ---------------------------------------------------------
-  // RECEIVE CALL EVENTS BY TOKEN FROM VIP VOIP
-  // ---------------------------------------------------------
+// RECEIVE CALL EVENTS BY TOKEN FROM VIP VOIP
+// ---------------------------------------------------------
 const getEventsByToken = async (token) => {
   const result = await db.query(
     `
@@ -222,8 +214,8 @@ const getEventsByToken = async (token) => {
 };
 
 // ---------------------------------------------------------
-  // DELETE CALL EVENTS BY TOKEN
-  // ---------------------------------------------------------
+// DELETE CALL EVENTS BY TOKEN
+// ---------------------------------------------------------
 const deleteEventsByToken = async (token) => {
   const result = await db.query(
     `DELETE FROM call_event_batches WHERE token = $1`,
@@ -248,10 +240,9 @@ const deleteEventsByToken = async (token) => {
 //   return result.rows[0]?.id || null;
 // };
 
-
 // ---------------------------------------------------------
-  // GET COMANY ID BY CALL EVENT (NORMALIZED)
-  // ---------------------------------------------------------
+// GET COMANY ID BY CALL EVENT (NORMALIZED)
+// ---------------------------------------------------------
 const getCompanyIdByCallEvent = async (number) => {
   if (!number) return null;
 
@@ -272,17 +263,15 @@ const getCompanyIdByCallEvent = async (number) => {
       AND regexp_replace(COALESCE(mobile, ''), '[^0-9]', '', 'g') = ANY($1::text[])
     LIMIT 1
     `,
-    [Array.from(variants)]
+    [Array.from(variants)],
   );
 
   return result.rows[0]?.id || null;
 };
 
-
-
 // ---------------------------------------------------------
-  // GET CALL LOGS BY STATUS (WITH OPTIONAL FILTERS)
-  // ---------------------------------------------------------
+// GET CALL LOGS BY STATUS (WITH OPTIONAL FILTERS)
+// ---------------------------------------------------------
 const getCallLogsByStatus = async ({
   companyId,
   status,
@@ -323,8 +312,6 @@ const getCallLogsByStatus = async ({
       conditions.push(`status = 'ringing'`);
     }
   }
-
-
 
   if (mobile && String(mobile).trim() !== "") {
     conditions.push(`caller_id ILIKE $${idx++}`);
@@ -381,16 +368,11 @@ const getCallLogsByStatus = async ({
     safeOffset,
   ]);
 
-
-
   return {
     count: totalCount,
     call_logs: rowsResult.rows,
   };
 };
-
-
-
 
 module.exports = {
   createBatch,

@@ -173,8 +173,6 @@ async function generateUniqueDriverAccessToken(db) {
   }
 }
 
-
-
 const Driver = {
   // ---------------------------------------------------------
   // CHECK IF USERNAME EXISTS
@@ -189,8 +187,6 @@ const Driver = {
     const result = await db.query(query, [username, company_id]);
     return result.rows.length > 0;
   },
-
-
 
   // ---------------------------------------------------------
   // CHECK IF MOBILE NUMBER EXISTS
@@ -208,8 +204,6 @@ const Driver = {
     return result.rows.length > 0;
   },
 
-
-
   // ---------------------------------------------------------
   // CREATE DRIVER WITH DOCUMENTS
   // ---------------------------------------------------------
@@ -218,12 +212,12 @@ const Driver = {
       await db.query("BEGIN");
 
       // Hash password
-     const hashedPassword = await bcrypt.hash(data.password, 10);
-    const driverAccessToken = await generateUniqueDriverAccessToken(db);
-    
+      const hashedPassword = await bcrypt.hash(data.password, 10);
+      const driverAccessToken = await generateUniqueDriverAccessToken(db);
+
       // Normalize empty fields
-    Object.keys(data).forEach((key) => {
-      if (data[key] === "" || data[key] === undefined) data[key] = null;
+      Object.keys(data).forEach((key) => {
+        if (data[key] === "" || data[key] === undefined) data[key] = null;
       });
 
       const {
@@ -234,17 +228,17 @@ const Driver = {
         ...driver
       } = data;
 
-    let companyVehicleId = null;
-    let useCompanyVehicle = false;
-    let vehicleId = null;
+      let companyVehicleId = null;
+      let useCompanyVehicle = false;
+      let vehicleId = null;
 
       // 🟢 Handle company vehicle mapping
-    if (driver.use_company_vehicle && driver.company_vehicle_id) {
-      companyVehicleId = driver.company_vehicle_id;
-      useCompanyVehicle = true;
+      if (driver.use_company_vehicle && driver.company_vehicle_id) {
+        companyVehicleId = driver.company_vehicle_id;
+        useCompanyVehicle = true;
 
         // 1️⃣ Fetch company vehicle details
-      const { rows: companyVehicleRows } = await db.query(
+        const { rows: companyVehicleRows } = await db.query(
           `SELECT 
             mot_number, mot_expiry, mot2_number, mot2_expiry,
             insurance_number, insurance_expiry,
@@ -255,22 +249,22 @@ const Driver = {
 
         const companyVehicle = companyVehicleRows[0];
 
-      if (companyVehicle) {
+        if (companyVehicle) {
           // 2️⃣ Copy company vehicle document fields to driver
-         driver.mot_number = companyVehicle.mot_number ?? null;
-driver.mot_expiry = companyVehicle.mot_expiry ?? null;
-driver.mot2_number = companyVehicle.mot2_number ?? null;
-driver.mot2_expiry = companyVehicle.mot2_expiry ?? null;
-driver.insurance_number = companyVehicle.insurance_number ?? null;
-driver.insurance_expiry = companyVehicle.insurance_expiry ?? null;
-driver.phc_vehicle_number = companyVehicle.phc_vehicle_number ?? null;
-driver.phc_vehicle_expiry = companyVehicle.phc_vehicle_expiry ?? null;
-driver.road_tax_number = companyVehicle.road_tax_number ?? null;
-driver.road_tax_expiry = companyVehicle.road_tax_expiry ?? null;
-driver.v5_registration_number =
-companyVehicle.v5_registration_number ?? null;
-driver.v5_registration_expiry =
-companyVehicle.v5_registration_expiry ?? null;
+          driver.mot_number = companyVehicle.mot_number ?? null;
+          driver.mot_expiry = companyVehicle.mot_expiry ?? null;
+          driver.mot2_number = companyVehicle.mot2_number ?? null;
+          driver.mot2_expiry = companyVehicle.mot2_expiry ?? null;
+          driver.insurance_number = companyVehicle.insurance_number ?? null;
+          driver.insurance_expiry = companyVehicle.insurance_expiry ?? null;
+          driver.phc_vehicle_number = companyVehicle.phc_vehicle_number ?? null;
+          driver.phc_vehicle_expiry = companyVehicle.phc_vehicle_expiry ?? null;
+          driver.road_tax_number = companyVehicle.road_tax_number ?? null;
+          driver.road_tax_expiry = companyVehicle.road_tax_expiry ?? null;
+          driver.v5_registration_number =
+            companyVehicle.v5_registration_number ?? null;
+          driver.v5_registration_expiry =
+            companyVehicle.v5_registration_expiry ?? null;
           driver.rental_agreement_number =
             companyVehicle.rental_agreement_number ?? null;
           driver.rental_agreement_expiry =
@@ -321,65 +315,65 @@ companyVehicle.v5_registration_expiry ?? null;
       RETURNING id
     `;
 
-const driverRes = await db.query(insertDriverQuery, [
-driver.subsidiary_id,
-driver.username,
-hashedPassword,
-driver.name,
-driver.email,
-driver.mobile,
-driver.telephone,
-driver.address,
-driver.dob,
-driver.driver_type,
-driver.driver_commission,
-driver.rent_limit,
-driver.rent_paid,
-driver.balance,
-driver.has_pda,
-useCompanyVehicle,
-driver.active,
-driver.start_date,
-driver.end_date,
-driver.licence_number,
-driver.licence_expiry,
-driver.phc_driver_number,
-driver.phc_driver_expiry,
-driver.insurance_number,
-driver.insurance_expiry,
-driver.rental_agreement_number,
-driver.rental_agreement_expiry,
-driver.road_tax_number,
-driver.road_tax_expiry,
-driver.v5_registration_number,
-driver.v5_registration_expiry,
-driver.mot_number,
-driver.mot_expiry,
-driver.mot2_number,
-driver.mot2_expiry,
-driver.phc_vehicle_number,
-driver.phc_vehicle_expiry,
-driver.ni,
-driver.image,
-companyVehicleId,
-null,
-driver.licence_expiry_time,
-driver.phc_driver_expiry_time,
-driver.insurance_expiry_time,
-driver.phc_vehicle_expiry_time,
-driver.mot_expiry_time,
-driver.mot2_expiry_time,
-driver.v5_registration_expiry_time,
-driver.road_tax_expiry_time,
-driver.rental_agreement_expiry_time,
-driverAccessToken,
-driver.company_id ?? 3,
-attributes
-? typeof attributes === "string"
-? attributes
-: JSON.stringify(attributes)
-: null,
-]);
+      const driverRes = await db.query(insertDriverQuery, [
+        driver.subsidiary_id,
+        driver.username,
+        hashedPassword,
+        driver.name,
+        driver.email,
+        driver.mobile,
+        driver.telephone,
+        driver.address,
+        driver.dob,
+        driver.driver_type,
+        driver.driver_commission,
+        driver.rent_limit,
+        driver.rent_paid,
+        driver.balance,
+        driver.has_pda,
+        useCompanyVehicle,
+        driver.active,
+        driver.start_date,
+        driver.end_date,
+        driver.licence_number,
+        driver.licence_expiry,
+        driver.phc_driver_number,
+        driver.phc_driver_expiry,
+        driver.insurance_number,
+        driver.insurance_expiry,
+        driver.rental_agreement_number,
+        driver.rental_agreement_expiry,
+        driver.road_tax_number,
+        driver.road_tax_expiry,
+        driver.v5_registration_number,
+        driver.v5_registration_expiry,
+        driver.mot_number,
+        driver.mot_expiry,
+        driver.mot2_number,
+        driver.mot2_expiry,
+        driver.phc_vehicle_number,
+        driver.phc_vehicle_expiry,
+        driver.ni,
+        driver.image,
+        companyVehicleId,
+        null,
+        driver.licence_expiry_time,
+        driver.phc_driver_expiry_time,
+        driver.insurance_expiry_time,
+        driver.phc_vehicle_expiry_time,
+        driver.mot_expiry_time,
+        driver.mot2_expiry_time,
+        driver.v5_registration_expiry_time,
+        driver.road_tax_expiry_time,
+        driver.rental_agreement_expiry_time,
+        driverAccessToken,
+        driver.company_id ?? 3,
+        attributes
+          ? typeof attributes === "string"
+            ? attributes
+            : JSON.stringify(attributes)
+          : null,
+      ]);
 
       const driverId = driverRes.rows[0].id;
 
@@ -389,110 +383,110 @@ attributes
       // Prepare private vehicle data if applicable
       let vehicle = rawVehicle
         ? {
-          ...rawVehicle,
-          driver_id: driverId,
-          licence_number: mergeValue(
-            rawVehicle.licence_number,
-            driver.licence_number,
-          ),
-          licence_expiry: mergeValue(
-            rawVehicle.licence_expiry,
-            driver.licence_expiry,
-          ),
-          licence_expiry_time: mergeValue(
-            rawVehicle.licence_expiry_time,
-            driver.licence_expiry_time,
-          ),
-          phc_driver_number: mergeValue(
-            rawVehicle.phc_driver_number,
-            driver.phc_driver_number,
-          ),
-          phc_driver_expiry: mergeValue(
-            rawVehicle.phc_driver_expiry,
-            driver.phc_driver_expiry,
-          ),
-          phc_driver_expiry_time: mergeValue(
-            rawVehicle.phc_driver_expiry_time,
-            driver.phc_driver_expiry_time,
-          ),
-          mot_number: mergeValue(rawVehicle.mot_number, driver.mot_number),
-          mot_expiry: mergeValue(rawVehicle.mot_expiry, driver.mot_expiry),
-          mot2_number: mergeValue(rawVehicle.mot2_number, driver.mot2_number),
-          mot2_expiry: mergeValue(rawVehicle.mot2_expiry, driver.mot2_expiry),
-          insurance_number: mergeValue(
-            rawVehicle.insurance_number,
-            driver.insurance_number,
-          ),
-          insurance_expiry: mergeValue(
-            rawVehicle.insurance_expiry,
-            driver.insurance_expiry,
-          ),
-          phc_vehicle_number: mergeValue(
-            rawVehicle.phc_vehicle_number,
-            driver.phc_vehicle_number,
-          ),
-          phc_vehicle_expiry: mergeValue(
-            rawVehicle.phc_vehicle_expiry,
-            driver.phc_vehicle_expiry,
-          ),
-          road_tax_number: mergeValue(
-            rawVehicle.road_tax_number,
-            driver.road_tax_number,
-          ),
-          road_tax_expiry: mergeValue(
-            rawVehicle.road_tax_expiry,
-            driver.road_tax_expiry,
-          ),
-          rental_agreement_number: mergeValue(
-            rawVehicle.rental_agreement_number,
-            driver.rental_agreement_number,
-          ),
-          rental_agreement_expiry: mergeValue(
-            rawVehicle.rental_agreement_expiry,
-            driver.rental_agreement_expiry,
-          ),
-          v5_registration_number: mergeValue(
-          rawVehicle.v5_registration_number,
-            driver.v5_registration_number,
-        ),
-          v5_registration_expiry: mergeValue(
-          rawVehicle.v5_registration_expiry,
-          driver.v5_registration_expiry,
-          ),
-          mot_expiry_time: mergeValue(
-          rawVehicle.mot_expiry_time,
-          driver.mot_expiry_time,
-          ),
-        mot2_expiry_time: mergeValue(
-          rawVehicle.mot2_expiry_time,
-          driver.mot2_expiry_time,
-        ),
-        insurance_expiry_time: mergeValue(
-          rawVehicle.insurance_expiry_time,
-           driver.insurance_expiry_time,
-          ),
-         phc_vehicle_expiry_time: mergeValue(
-          rawVehicle.phc_vehicle_expiry_time,
-           driver.phc_vehicle_expiry_time,
-        ),
-        road_tax_expiry_time: mergeValue(
-           rawVehicle.road_tax_expiry_time,
-           driver.road_tax_expiry_time,
-          ),
-        rental_agreement_expiry_time: mergeValue(
-          rawVehicle.rental_agreement_expiry_time,
-           driver.rental_agreement_expiry_time,
-        ),
-          v5_registration_expiry_time: mergeValue(
-            rawVehicle.v5_registration_expiry_time,
-            driver.v5_registration_expiry_time,
-          ),
-        }
+            ...rawVehicle,
+            driver_id: driverId,
+            licence_number: mergeValue(
+              rawVehicle.licence_number,
+              driver.licence_number,
+            ),
+            licence_expiry: mergeValue(
+              rawVehicle.licence_expiry,
+              driver.licence_expiry,
+            ),
+            licence_expiry_time: mergeValue(
+              rawVehicle.licence_expiry_time,
+              driver.licence_expiry_time,
+            ),
+            phc_driver_number: mergeValue(
+              rawVehicle.phc_driver_number,
+              driver.phc_driver_number,
+            ),
+            phc_driver_expiry: mergeValue(
+              rawVehicle.phc_driver_expiry,
+              driver.phc_driver_expiry,
+            ),
+            phc_driver_expiry_time: mergeValue(
+              rawVehicle.phc_driver_expiry_time,
+              driver.phc_driver_expiry_time,
+            ),
+            mot_number: mergeValue(rawVehicle.mot_number, driver.mot_number),
+            mot_expiry: mergeValue(rawVehicle.mot_expiry, driver.mot_expiry),
+            mot2_number: mergeValue(rawVehicle.mot2_number, driver.mot2_number),
+            mot2_expiry: mergeValue(rawVehicle.mot2_expiry, driver.mot2_expiry),
+            insurance_number: mergeValue(
+              rawVehicle.insurance_number,
+              driver.insurance_number,
+            ),
+            insurance_expiry: mergeValue(
+              rawVehicle.insurance_expiry,
+              driver.insurance_expiry,
+            ),
+            phc_vehicle_number: mergeValue(
+              rawVehicle.phc_vehicle_number,
+              driver.phc_vehicle_number,
+            ),
+            phc_vehicle_expiry: mergeValue(
+              rawVehicle.phc_vehicle_expiry,
+              driver.phc_vehicle_expiry,
+            ),
+            road_tax_number: mergeValue(
+              rawVehicle.road_tax_number,
+              driver.road_tax_number,
+            ),
+            road_tax_expiry: mergeValue(
+              rawVehicle.road_tax_expiry,
+              driver.road_tax_expiry,
+            ),
+            rental_agreement_number: mergeValue(
+              rawVehicle.rental_agreement_number,
+              driver.rental_agreement_number,
+            ),
+            rental_agreement_expiry: mergeValue(
+              rawVehicle.rental_agreement_expiry,
+              driver.rental_agreement_expiry,
+            ),
+            v5_registration_number: mergeValue(
+              rawVehicle.v5_registration_number,
+              driver.v5_registration_number,
+            ),
+            v5_registration_expiry: mergeValue(
+              rawVehicle.v5_registration_expiry,
+              driver.v5_registration_expiry,
+            ),
+            mot_expiry_time: mergeValue(
+              rawVehicle.mot_expiry_time,
+              driver.mot_expiry_time,
+            ),
+            mot2_expiry_time: mergeValue(
+              rawVehicle.mot2_expiry_time,
+              driver.mot2_expiry_time,
+            ),
+            insurance_expiry_time: mergeValue(
+              rawVehicle.insurance_expiry_time,
+              driver.insurance_expiry_time,
+            ),
+            phc_vehicle_expiry_time: mergeValue(
+              rawVehicle.phc_vehicle_expiry_time,
+              driver.phc_vehicle_expiry_time,
+            ),
+            road_tax_expiry_time: mergeValue(
+              rawVehicle.road_tax_expiry_time,
+              driver.road_tax_expiry_time,
+            ),
+            rental_agreement_expiry_time: mergeValue(
+              rawVehicle.rental_agreement_expiry_time,
+              driver.rental_agreement_expiry_time,
+            ),
+            v5_registration_expiry_time: mergeValue(
+              rawVehicle.v5_registration_expiry_time,
+              driver.v5_registration_expiry_time,
+            ),
+          }
         : null;
 
       // Insert private vehicle if provided
-     if (vehicle && vehicle.vehicle_type_id && !useCompanyVehicle) {
-      const vehicleInsertRes = await db.query(
+      if (vehicle && vehicle.vehicle_type_id && !useCompanyVehicle) {
+        const vehicleInsertRes = await db.query(
           `
         INSERT INTO vehicles (
           driver_id, vehicle_type_id, vehicle_number, make, model, color, owner,
@@ -555,26 +549,26 @@ attributes
             vehicle.mot2_expiry_time,
             vehicle.insurance_expiry_time,
             vehicle.phc_vehicle_expiry_time,
-          vehicle.road_tax_number,
+            vehicle.road_tax_number,
             vehicle.road_tax_expiry,
             vehicle.road_tax_expiry_time,
             vehicle.rental_agreement_number,
-           vehicle.rental_agreement_expiry,
+            vehicle.rental_agreement_expiry,
             vehicle.rental_agreement_expiry_time,
-          vehicle.v5_registration_number,
-          vehicle.v5_registration_expiry,
+            vehicle.v5_registration_number,
+            vehicle.v5_registration_expiry,
             vehicle.v5_registration_expiry_time,
             vehicle.ROAD_TAX_DOCUMENT,
-        vehicle.PHC_DRIVER_DOCUMENT,
+            vehicle.PHC_DRIVER_DOCUMENT,
             vehicle.V5_REGISTRATION_DOCUMENT,
             vehicle.RENTAL_AGREEMENT_DOCUMENT,
-          vehicle.LICENCE_DOCUMENT,
+            vehicle.LICENCE_DOCUMENT,
             vehicle.licence_number,
             vehicle.licence_expiry,
-          vehicle.licence_expiry_time,
+            vehicle.licence_expiry_time,
             vehicle.phc_driver_number,
             vehicle.phc_driver_expiry,
-          vehicle.phc_driver_expiry_time,
+            vehicle.phc_driver_expiry_time,
           ],
         );
 
@@ -1057,7 +1051,8 @@ attributes
           const values = Object.values(data.vehicle);
 
           const { rows: updatedVeh } = await db.query(
-            `UPDATE vehicles SET ${setClause} WHERE id = $${keys.length + 1
+            `UPDATE vehicles SET ${setClause} WHERE id = $${
+              keys.length + 1
             } RETURNING id`,
             [...values, vehId],
           );
@@ -1998,7 +1993,7 @@ LIMIT $${params.length - 1} OFFSET $${params.length};
   // ---------------------------------------------------------
   // GET COMPANY NUMBER BY COMPANY ID FROM COMPANY_CLIENTS TABLE
   // ---------------------------------------------------------
- async getCompanyNumberByCompanyId(company_id) {
+  async getCompanyNumberByCompanyId(company_id) {
     const query = `
       SELECT *
       FROM company_clients
@@ -2012,15 +2007,15 @@ LIMIT $${params.length - 1} OFFSET $${params.length};
   // ---------------------------------------------------------
   // UPDATE DRIVER LAST BOOKING
   // ---------------------------------------------------------
-async updateDriverLastBooking(driverId, bookingId) {
+  async updateDriverLastBooking(driverId, bookingId) {
     const query = `
     UPDATE drivers
     SET 
       last_booking = $1
     WHERE id = $2
   `;
-   await db.query(query, [bookingId, driverId]);
-  return true;
+    await db.query(query, [bookingId, driverId]);
+    return true;
   },
 
   // ---------------------------------------------------------
@@ -2053,19 +2048,17 @@ async updateDriverLastBooking(driverId, bookingId) {
       `TRIM(d.zone) <> ''`,
     ];
 
-if (subsidiary_id && subsidiary_id !== "all" && subsidiary_id !== "null") {
-   params.push(Number(subsidiary_id));
-conditions.push(`d.subsidiary_id = $${params.length}`);
-}
+    if (subsidiary_id && subsidiary_id !== "all" && subsidiary_id !== "null") {
+      params.push(Number(subsidiary_id));
+      conditions.push(`d.subsidiary_id = $${params.length}`);
+    }
 
     // Agar plot/zone mein sirf available/sinbin drivers chahiyein to available_only=true bhejein
-if (available_only === true || available_only === "true") {
-conditions.push(`d.driver_status IN ('Available', 'SinBin')`);
-} else {
-// Varna logged-in drivers jo unavailable/on-job nahi hain ya active shift mein hain
-conditions.push(
-        `d.driver_status IN ('Available', 'SinBin', 'On Break')`
-      );
+    if (available_only === true || available_only === "true") {
+      conditions.push(`d.driver_status IN ('Available', 'SinBin')`);
+    } else {
+      // Varna logged-in drivers jo unavailable/on-job nahi hain ya active shift mein hain
+      conditions.push(`d.driver_status IN ('Available', 'SinBin', 'On Break')`);
     }
 
     const query = `
@@ -2093,31 +2086,29 @@ conditions.push(
       ORDER BY d.zone ASC, d.last_login_at ASC NULLS LAST, d.id ASC
     `;
 
-const { rows } = await db.query(query, params);
+    const { rows } = await db.query(query, params);
 
     // Zone ke mutabiq group karein
-  const zoneMap = new Map();
+    const zoneMap = new Map();
 
-   for (const row of rows) {
-   const zoneKey = String(row.zone).trim();
+    for (const row of rows) {
+      const zoneKey = String(row.zone).trim();
 
-if (!zoneMap.has(zoneKey)) {
-zoneMap.set(zoneKey, {
-zone: zoneKey,
-driver_count: 0,
-drivers: [],
-});
+      if (!zoneMap.has(zoneKey)) {
+        zoneMap.set(zoneKey, {
+          zone: zoneKey,
+          driver_count: 0,
+          drivers: [],
+        });
       }
 
-const zoneEntry = zoneMap.get(zoneKey);
-zoneEntry.drivers.push(row);
-zoneEntry.driver_count = zoneEntry.drivers.length;
+      const zoneEntry = zoneMap.get(zoneKey);
+      zoneEntry.drivers.push(row);
+      zoneEntry.driver_count = zoneEntry.drivers.length;
     }
 
-return Array.from(zoneMap.values());
+    return Array.from(zoneMap.values());
   },
-
-  
 };
 
 module.exports = Driver;

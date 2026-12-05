@@ -2110,9 +2110,6 @@ async function assignFOBDriverService(bookingId, driverId, company_id) {
   return enriched;
 }
 
-
-
-
 // ---------------------------------------------------------
 // ASSIGN DRIVER TO FUTURE ON BOOKINGS
 // ---------------------------------------------------------

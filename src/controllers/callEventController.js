@@ -170,17 +170,15 @@ function normalizeStatus(status) {
   }
 }
 
-
-
 // ---------------------------------------------------------
-  // RECEIVE CALL EVENTS FROM VIP VOIP
-  // ---------------------------------------------------------
+// RECEIVE CALL EVENTS FROM VIP VOIP
+// ---------------------------------------------------------
 exports.receiveCallEvents = async (req, res) => {
   try {
     const { token, events } = req.body;
     console.log(
       "🚀 INCOMING CALL EVENT BODY:",
-      JSON.stringify(req.body, null, 2)
+      JSON.stringify(req.body, null, 2),
     );
 
     if (!token || !Array.isArray(events)) {
@@ -201,12 +199,10 @@ exports.receiveCallEvents = async (req, res) => {
         continue;
       }
 
-
       // Company find by dialed number
       const companyId = await CallEventModel.getCompanyIdByCallEvent(
-        event.dialledNumber
+        event.dialledNumber,
       );
-
 
       if (!companyId) {
         console.warn("❌ Company not found:", event.dialledNumber);
@@ -218,16 +214,15 @@ exports.receiveCallEvents = async (req, res) => {
         status: normalizedStatus,
       };
 
-
       // Save raw event with company_id
       const savedEvent = await CallEventModel.insertSingleEvent(
-       batchId,
-      companyId,
-       normalizedEvent
+        batchId,
+        companyId,
+        normalizedEvent,
       );
 
       // Update consolidated call_logs row
-    await CallEventModel.upsertCallLogFromEvent(companyId, normalizedEvent);
+      await CallEventModel.upsertCallLogFromEvent(companyId, normalizedEvent);
 
       // CLI only on first IN_USE
       if (normalizedStatus === "In use" && savedEvent.cli_triggered === false) {
@@ -252,11 +247,9 @@ exports.receiveCallEvents = async (req, res) => {
   }
 };
 
-
-
 // ---------------------------------------------------------
-  // GET CALL LOGS BY STATUS (WITH OPTIONAL FILTERS)
-  // ---------------------------------------------------------
+// GET CALL LOGS BY STATUS (WITH OPTIONAL FILTERS)
+// ---------------------------------------------------------
 exports.getCallLogs = async (req, res) => {
   try {
     const {
@@ -299,8 +292,8 @@ exports.getCallLogs = async (req, res) => {
 };
 
 // ---------------------------------------------------------
-  // GET CALL EVENTS BY TOKEN
-  // ---------------------------------------------------------
+// GET CALL EVENTS BY TOKEN
+// ---------------------------------------------------------
 exports.getCallEvents = async (req, res) => {
   try {
     const { token } = req.query;
@@ -327,10 +320,9 @@ exports.getCallEvents = async (req, res) => {
   }
 };
 
-
 // ---------------------------------------------------------
-  // DELETE CALL EVENTS BY TOKEN
-  // ---------------------------------------------------------
+// DELETE CALL EVENTS BY TOKEN
+// ---------------------------------------------------------
 exports.deleteCallEvents = async (req, res) => {
   try {
     const { token } = req.query;

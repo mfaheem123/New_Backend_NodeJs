@@ -110,75 +110,75 @@ function buildDriverAuditDiff(oldDriver, newDriver) {
 
   // Vehicle fields
   const vehicleTrackFields = [
-  "vehicle_type_id",
-  "vehicle_number",
-  "make",
-  "model",
-  "color",
-  "owner",
-  "start_date",
-  "end_date",
-];
+    "vehicle_type_id",
+    "vehicle_number",
+    "make",
+    "model",
+    "color",
+    "owner",
+    "start_date",
+    "end_date",
+  ];
 
-const oldVeh = oldDriver?.vehicle || {};
-const newVeh = newDriver?.vehicle || {};
+  const oldVeh = oldDriver?.vehicle || {};
+  const newVeh = newDriver?.vehicle || {};
 
-for (const field of vehicleTrackFields) {
-  const oldStr = formatVal(oldVeh[field]);
-  const newStr = formatVal(newVeh[field]);
+  for (const field of vehicleTrackFields) {
+    const oldStr = formatVal(oldVeh[field]);
+    const newStr = formatVal(newVeh[field]);
 
-  if (oldStr !== newStr) {
-    previous.push(`${field}: ${oldStr}`);
-    next.push(`${field}: ${newStr}`);
-  }
+    if (oldStr !== newStr) {
+      previous.push(`${field}: ${oldStr}`);
+      next.push(`${field}: ${newStr}`);
+    }
   }
 
   // ✅ Log book number & document check
-const oldLogBook = formatVal(oldVeh?.log_book?.log_book_number);
-const newLogBook = formatVal(newVeh?.log_book?.log_book_number);
-if (oldLogBook !== newLogBook) {
-  previous.push(`log_book_number: ${oldLogBook}`);
-  next.push(`log_book_number: ${newLogBook}`);
-}
+  const oldLogBook = formatVal(oldVeh?.log_book?.log_book_number);
+  const newLogBook = formatVal(newVeh?.log_book?.log_book_number);
+  if (oldLogBook !== newLogBook) {
+    previous.push(`log_book_number: ${oldLogBook}`);
+    next.push(`log_book_number: ${newLogBook}`);
+  }
 
-const oldLogBookDoc = formatVal(oldVeh?.log_book?.log_book_document);
-const newLogBookDoc = formatVal(newVeh?.log_book?.log_book_document);
-if (oldLogBookDoc !== newLogBookDoc) {
-   previous.push(`log_book_document: ${oldLogBookDoc}`);
-   next.push(`log_book_document: ${newLogBookDoc}`);
+  const oldLogBookDoc = formatVal(oldVeh?.log_book?.log_book_document);
+  const newLogBookDoc = formatVal(newVeh?.log_book?.log_book_document);
+  if (oldLogBookDoc !== newLogBookDoc) {
+    previous.push(`log_book_document: ${oldLogBookDoc}`);
+    next.push(`log_book_document: ${newLogBookDoc}`);
   }
 
   // ✅ Other document files inside vehicle object (MOT, PHC, Insurance, etc.)
-const docKeys = [
-  ["mot", "mot_document"],
-  ["mot2", "mot2_document"],
- ["insurance", "insurance_document"],
-  ["phc_vehicle", "phc_vehicle_document"],
-  ["road_tax", "road_tax_document"],
-   ["rental_agreement", "rental_agreement_document"],
-   ["v5_registration", "v5_registration_document"],
-   ["licence", "licence_document"],
-  ["phc_driver", "phc_driver_document"],
+  const docKeys = [
+    ["mot", "mot_document"],
+    ["mot2", "mot2_document"],
+    ["insurance", "insurance_document"],
+    ["phc_vehicle", "phc_vehicle_document"],
+    ["road_tax", "road_tax_document"],
+    ["rental_agreement", "rental_agreement_document"],
+    ["v5_registration", "v5_registration_document"],
+    ["licence", "licence_document"],
+    ["phc_driver", "phc_driver_document"],
   ];
 
-for (const [section, docField] of docKeys) {
-const oldDoc = formatVal(oldVeh?.[section]?.[docField]);
-const newDoc = formatVal(newVeh?.[section]?.[docField]);
-if (oldDoc !== newDoc) {
-    previous.push(`${docField}: ${oldDoc}`);
-     next.push(`${docField}: ${newDoc}`);
+  for (const [section, docField] of docKeys) {
+    const oldDoc = formatVal(oldVeh?.[section]?.[docField]);
+    const newDoc = formatVal(newVeh?.[section]?.[docField]);
+    if (oldDoc !== newDoc) {
+      previous.push(`${docField}: ${oldDoc}`);
+      next.push(`${docField}: ${newDoc}`);
+    }
   }
-}
 
   // Attributes JSON comparison
-const oldAttr = JSON.stringify(oldDriver?.attributes || []);
-const newAttr = JSON.stringify(newDriver?.attributes || []);
-if (oldAttr !== newAttr) {
-  previous.push(`attributes: ${oldAttr}`);
-  next.push(`attributes: ${newAttr}`);
-}
+  const oldAttr = JSON.stringify(oldDriver?.attributes || []);
+  const newAttr = JSON.stringify(newDriver?.attributes || []);
+  if (oldAttr !== newAttr) {
+    previous.push(`attributes: ${oldAttr}`);
+    next.push(`attributes: ${newAttr}`);
+  }
 
-return { previous, next };
+  return { previous, next };
 }
 
 function normalizeDateFields(obj) {
@@ -400,59 +400,53 @@ exports.create = async (req, res) => {
       });
     }
 
-
-
     // Check if mobile number exists
-  const mobileNumber = req.body.mobile
-    ? String(req.body.mobile).trim()
-    : null;
+    const mobileNumber = req.body.mobile
+      ? String(req.body.mobile).trim()
+      : null;
 
-  if (mobileNumber) {
-     const mobileExists = await Driver.checkMobileNumberExists(
-      mobileNumber,
-      req.body.company_id,
-    );
-     if (mobileExists) {
-       return res.status(400).json({
-         message: "Mobile Number Already Exists",
-       });
+    if (mobileNumber) {
+      const mobileExists = await Driver.checkMobileNumberExists(
+        mobileNumber,
+        req.body.company_id,
+      );
+      if (mobileExists) {
+        return res.status(400).json({
+          message: "Mobile Number Already Exists",
+        });
+      }
     }
-  }
 
     const driverData = cleanEmptyToNull(req.body);
     const result = await Driver.create(driverData);
 
     const fullDriver = await Driver.getById(result.id);
 
-
-
     // 🔥 DRIVER CREATE AUDIT LOG
-  try {
-    await AuditModel.createAuditLog({
-      type: "driver",
-      operation: "activity",
-      previous: [],
-      next: ["driver created"],
-      employee_id: req.user?.id || req.body.employee_id || null,
-      booking_id: null,
-      driver_id: fullDriver.id,
-      company_id: fullDriver.company_id || req.body.company_id || 1,
+    try {
+      await AuditModel.createAuditLog({
+        type: "driver",
+        operation: "activity",
+        previous: [],
+        next: ["driver created"],
+        employee_id: req.user?.id || req.body.employee_id || null,
+        booking_id: null,
+        driver_id: fullDriver.id,
+        company_id: fullDriver.company_id || req.body.company_id || 1,
+      });
+    } catch (auditErr) {
+      console.error("❌ Driver Create Audit Error:", auditErr.message);
+    }
+
+    res.status(200).json({
+      status: true,
+      message: "Driver created successfully",
+      driver: fullDriver,
     });
-  } catch (auditErr) {
-    console.error("❌ Driver Create Audit Error:", auditErr.message);
+  } catch (err) {
+    console.error("❌ Error creating driver:", err);
+    res.status(500).json({ status: false, error: err.message });
   }
-
-  res.status(200).json({
-    status: true,
-    message: "Driver created successfully",
-    driver: fullDriver,
-  });
-
-} 
-catch (err) {
-  console.error("❌ Error creating driver:", err);
-  res.status(500).json({ status: false, error: err.message });
-}
 };
 
 // ---------------------------------------------------------
@@ -788,33 +782,31 @@ exports.update = async (req, res) => {
       updatedDriver,
     );
 
-  if (next.length > 0) {
-    try {
-      await AuditModel.createAuditLog({
-        type: "driver",
-        operation: "update",
-         previous,
-        next,
-        employee_id: req.user?.id || req.body.employee_id || null,
-        booking_id: null,
-        driver_id: Number(driverId),
-        company_id: updatedDriver.company_id || companyId || 1,
-      });
-    } 
-    catch (auditErr) {
-      console.error("❌ Driver Update Audit Error:", auditErr.message);
-    }
+    if (next.length > 0) {
+      try {
+        await AuditModel.createAuditLog({
+          type: "driver",
+          operation: "update",
+          previous,
+          next,
+          employee_id: req.user?.id || req.body.employee_id || null,
+          booking_id: null,
+          driver_id: Number(driverId),
+          company_id: updatedDriver.company_id || companyId || 1,
+        });
+      } catch (auditErr) {
+        console.error("❌ Driver Update Audit Error:", auditErr.message);
+      }
     }
 
     res.status(200).json({
-    status: true,
-    message: "Driver updated successfully",
-    driver: updatedDriver,
-  });
-  } 
-  catch (err) {
-  console.error("❌ Error updating driver:", err);
-  res.status(500).json({ status: false, error: err.message });
+      status: true,
+      message: "Driver updated successfully",
+      driver: updatedDriver,
+    });
+  } catch (err) {
+    console.error("❌ Error updating driver:", err);
+    res.status(500).json({ status: false, error: err.message });
   }
 };
 
@@ -1702,21 +1694,19 @@ exports.driverForcedLogout = async (req, res) => {
   }
 
   try {
-const driver = await Driver.getById(driverId);
-if (!driver) {
-return res.status(404).json({ message: "Driver not found" });
-}
+    const driver = await Driver.getById(driverId);
+    if (!driver) {
+      return res.status(404).json({ message: "Driver not found" });
+    }
 
     //Check Active Booking
-const checkActiveBooking =
-await bookingModel.hasActiveBookingToday(driverId);
+    const checkActiveBooking =
+      await bookingModel.hasActiveBookingToday(driverId);
 
-if (checkActiveBooking.has_active === true) {
-return res
-.status(400)
-.json({
-message: "Driver Has Active Booking You Cannot Logged Out Driver",
-});
+    if (checkActiveBooking.has_active === true) {
+      return res.status(400).json({
+        message: "Driver Has Active Booking You Cannot Logged Out Driver",
+      });
     }
 
     // Send Forced Logout Notification to Driver
@@ -1739,11 +1729,11 @@ message: "Driver Has Active Booking You Cannot Logged Out Driver",
     // notifyDriverLogout(Number(driverId), io);
 
     return res.status(200).json({
-    status: true,
-    message: "Forced Logout successful",
-    driverId: driverId,
-    session_status: "logged_out",
-  });
+      status: true,
+      message: "Forced Logout successful",
+      driverId: driverId,
+      session_status: "logged_out",
+    });
   } catch (error) {
     console.error("Forced Logout Error:", error);
     res.status(500).json({
@@ -1757,30 +1747,30 @@ message: "Driver Has Active Booking You Cannot Logged Out Driver",
 // DRIVER BIOMETRIC (FINGERPRINT / FACE ID) LOGIN WITH LOCATION & ZONE
 // ---------------------------------------------------------
 exports.driverBiometricLogin = async (req, res) => {
-const { driver_id, latitude, longitude, fcm_token, zone } = req.body;
+  const { driver_id, latitude, longitude, fcm_token, zone } = req.body;
 
-console.log(
-   "🚀 INCOMING DRIVER BIOMETRIC LOGIN BODY:",
-JSON.stringify(req.body, null, 2),
-);
+  console.log(
+    "🚀 INCOMING DRIVER BIOMETRIC LOGIN BODY:",
+    JSON.stringify(req.body, null, 2),
+  );
 
-try {
+  try {
     // 1. Driver ko ID se find karein (Kyunki biometric success hone ke baad app ke paas driver_id ya stored token hoga)
-const driver = await Driver.getById(driver_id);
+    const driver = await Driver.getById(driver_id);
 
-if (!driver) {
-return res.status(404).json({ message: "Driver not found" });
-}
+    if (!driver) {
+      return res.status(404).json({ message: "Driver not found" });
+    }
 
-if (!driver.active) {
-return res.status(401).json({ message: "Your account is inactive" });
+    if (!driver.active) {
+      return res.status(401).json({ message: "Your account is inactive" });
     }
 
     // Check agar already logged in hai (optional: agar aap chahte hain ke biometric se direct session refresh ho jaye toh ye check hata bhi sakte hain)
-if (driver.session_status === "logged_in") {
+    if (driver.session_status === "logged_in") {
       // Agar session already active hai, toh aap naya token return kar sakte hain ya login allow kar sakte hain
-console.log(
-"⚠️ Driver session already logged in, refreshing session via biometric...",
+      console.log(
+        "⚠️ Driver session already logged in, refreshing session via biometric...",
       );
     }
 
@@ -1796,33 +1786,29 @@ console.log(
     await DriverShiftHistory.createLoginShift(driver.id, latitude, longitude);
 
     // 5. FCM Token update karein agar aya ho
-  if (fcm_token) {
-    await Driver.updateDriverFcmToken(driver.id, fcm_token);
-  }
+    if (fcm_token) {
+      await Driver.updateDriverFcmToken(driver.id, fcm_token);
+    }
 
     // 6. Updated driver data fetch karein response aur socket ke liye
-  const updatedDriver = await Driver.getLoginDriverById(driver.id);
-  const updatedDriverSocket = await Driver.getById(driver.id);
-
+    const updatedDriver = await Driver.getLoginDriverById(driver.id);
+    const updatedDriverSocket = await Driver.getById(driver.id);
 
     // 7. Socket Notification Trigger karein (Same as normal login)
-  notifyDriverLogin(updatedDriverSocket);
+    notifyDriverLogin(updatedDriverSocket);
 
-  return res.status(200).json({
-    message: "Biometric login successful",
-    driverInfo: updatedDriver,
-    token: token,
-  });
-
-  } 
-  catch (error) {
-  console.error("Biometric Login Error:", error);
-  return res
-    .status(500)
-    .json({ message: "An error occurred during biometric login" });
+    return res.status(200).json({
+      message: "Biometric login successful",
+      driverInfo: updatedDriver,
+      token: token,
+    });
+  } catch (error) {
+    console.error("Biometric Login Error:", error);
+    return res
+      .status(500)
+      .json({ message: "An error occurred during biometric login" });
   }
 };
-
 
 // ---------------------------------------------------------
 // GET DRIVERS BY ZONE FOR PLOT / ZONE TAB
@@ -1846,7 +1832,7 @@ exports.getZonePlotDrivers = async (req, res) => {
 
     const totalDriversInZones = zones.reduce(
       (sum, z) => sum + z.driver_count,
-      0
+      0,
     );
 
     return res.status(200).json({

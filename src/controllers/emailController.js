@@ -163,5 +163,5 @@ const sendCustomEmail = async (req, res) => {
 
 module.exports = {
   getEmailLogs,
-  sendCustomEmail
+  sendCustomEmail,
 };
