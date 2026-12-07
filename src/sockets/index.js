@@ -9,8 +9,9 @@ const {
 const { handleCLISocket } = require("./cliWebSocket");
 const { handleBookingStatusSocket } = require("./bookingStatusSocket");
 const {
-  handleDriverTrackingSocket,
-  handleTrackingDashboardSocket,
+  handleDriverTrackingConnection,
+  handleTrackingDashboardConnection,
+  handleCustomerTrackingConnection
 } = require("./driverTrackingSocket");
 
 const { handlePanicDriverSocket } = require("./panicSocket");
@@ -81,9 +82,9 @@ function initWebSockets(server) {
       } else if (url.startsWith("/websocket/booking-status")) {
         handleBookingStatusSocket(ws, req);
       } else if (url.startsWith("/websocket/driver-tracking-dashboard")) {
-        handleTrackingDashboardSocket(ws, req);
+        handleTrackingDashboardConnection(ws, req);
       } else if (url.startsWith("/websocket/driver-tracking")) {
-        handleDriverTrackingSocket(ws, req);
+        handleDriverTrackingConnection(ws, req);
       } else if (url.startsWith("/websocket/panic-driver")) {
         handlePanicDriverSocket(ws, req);
       } else if (url.startsWith("/websocket/break-driver")) {
@@ -95,6 +96,8 @@ function initWebSockets(server) {
         handleCompanySubscriptionSocket(ws, req);
       } else if (url.startsWith("/websocket/chat")) {
         handleChatSocket(ws, req);
+      }else if (url.startsWith("/websocket/customer-tracking")) {
+        handleCustomerTrackingConnection(ws, req);
       } else {
         logger.warn("ws:rejected", { url });
         ws.close();

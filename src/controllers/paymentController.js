@@ -65,7 +65,6 @@ exports.createServicePayment = async (req, res) => {
 
     const stripe = getStripeInstance(config.stripe_secret_key);
 
-
     // Customer find ya create karein
     let stripeCustomerId = null;
     if (email && String(email).trim()) {
@@ -90,7 +89,6 @@ exports.createServicePayment = async (req, res) => {
       }
     }
 
-
     // Agar booking_id aayi hai to pehle hi stripe_customer_id link kar dein
     if (bookingId && stripeCustomerId) {
       await BookingModel.attachStripeCustomer(
@@ -99,7 +97,6 @@ exports.createServicePayment = async (req, res) => {
         stripeCustomerId,
       );
     }
-
 
     const unitAmount = Math.round(numericFare * 100);
 
@@ -144,8 +141,6 @@ exports.createServicePayment = async (req, res) => {
       //   cancel_url: "https://www.mycabify.co.uk/payment-cancel",
     });
 
-
-
     return res.status(200).json({
       status: true,
       url: session.url,
@@ -161,8 +156,6 @@ exports.createServicePayment = async (req, res) => {
   }
 };
 
-
-
 // ---------------------------------------------------------
 // 2. STRIPE WEBHOOK (/webhook/stripe/:companyId)
 // ---------------------------------------------------------
@@ -176,13 +169,11 @@ exports.handleStripeWebhook = async (req, res) => {
     Boolean(signature),
   );
 
-
   if (!companyId || Number.isNaN(companyId)) {
     return res
       .status(400)
       .json({ status: false, message: "Invalid companyId in webhook URL." });
   }
-
 
   try {
     const config = await CompanyConfig.getStripeConfigByCompanyId(companyId);
@@ -193,7 +184,6 @@ exports.handleStripeWebhook = async (req, res) => {
           "Stripe secret key or webhook endpoint_key missing for company.",
       });
     }
-
 
     const stripe = getStripeInstance(config.stripe_secret_key);
 
@@ -208,7 +198,6 @@ exports.handleStripeWebhook = async (req, res) => {
       console.error("Webhook signature verification failed:", err.message);
       return res.status(400).send(`Webhook Error: ${err.message}`);
     }
-
 
     if (event.type === "checkout.session.completed") {
       const session = event.data.object;
@@ -234,7 +223,6 @@ exports.handleStripeWebhook = async (req, res) => {
           paidPaymentTypeId: 4, // "credit card paid"
         });
 
-        
         if (updatedBooking && updatedBooking.driver_id) {
           const payload = {
             type: "BOOKING_PAYMENT_RECEIVED",
@@ -255,9 +243,6 @@ exports.handleStripeWebhook = async (req, res) => {
         }
       }
     }
-
-
-    
 
     return res.status(200).json({ received: true });
   } catch (error) {

@@ -44,7 +44,7 @@ cron.schedule("*/1 * * * * *", async () => {
 // =========================================================
 // 2️⃣ FUTURE BOOKING ACTIVATION CRON (Har 10 minute baad)
 // =========================================================
-cron.schedule("*/1000 * * * *", async () => {
+cron.schedule("*/10000 * * * *", async () => {
   try {
     console.log("⏰ Checking Driver Future Bookings...");
     // Un logged-in drivers ko dhundein jinki accepted future booking aaj ki date ki hai

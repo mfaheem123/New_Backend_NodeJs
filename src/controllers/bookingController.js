@@ -419,7 +419,7 @@ exports.getBookingByTabs = async (req, res) => {
     const tabId = parseInt(req.params.id);
     const jobDue =
       Number.isInteger(parseInt(req.query.job_due)) &&
-      parseInt(req.query.job_due) > 0
+        parseInt(req.query.job_due) > 0
         ? parseInt(req.query.job_due)
         : null;
 
