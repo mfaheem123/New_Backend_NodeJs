@@ -122,9 +122,67 @@ exports.getAllCustomerInvoice = async (req, res) => {
 // ---------------------------------------------------------
 // GET CUSTOMER INVOICE BY ID
 // ---------------------------------------------------------
+// exports.getByIdCustomerInvoice = async (req, res) => {
+//   try {
+//     const invoice = await customerInvoiceModel.getById(req.params.id);
+
+//     if (!invoice) {
+//       return res.status(404).json({
+//         status: false,
+//         message: "Invoice not found",
+//       });
+//     }
+
+//     res.json({
+//       status: true,
+//       customer_invoice: invoice,
+//     });
+//   } catch (error) {
+//     res.status(500).json({
+//       status: false,
+//       message: error.message,
+//     });
+//   }
+// };
+
+// ---------------------------------------------------------
+// GET CUSTOMER INVOICE BY ID (WITH LINE ITEM SEARCH FILTERS)
+// ---------------------------------------------------------
 exports.getByIdCustomerInvoice = async (req, res) => {
   try {
-    const invoice = await customerInvoiceModel.getById(req.params.id);
+    const {
+      ref_number,
+      datetime,
+      pickup,
+      dropoff,
+      vehicle,
+      journey_type,
+      payment_type,
+      fare,
+      parking_charges,
+      waiting_charges,
+      extra_drop_charges,
+      meet_and_greet,
+      congestion_charges,
+      total_charges,
+    } = req.query;
+
+    const invoice = await customerInvoiceModel.getById(req.params.id, {
+      ref_number,
+      datetime,
+      pickup,
+      dropoff,
+      vehicle,
+      journey_type,
+      payment_type,
+      fare,
+      parking_charges,
+      waiting_charges,
+      extra_drop_charges,
+      meet_and_greet,
+      congestion_charges,
+      total_charges,
+    });
 
     if (!invoice) {
       return res.status(404).json({

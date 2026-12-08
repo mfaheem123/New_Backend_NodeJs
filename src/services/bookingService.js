@@ -92,6 +92,7 @@ async function upsertCustomer(poolClient, payload) {
   }
 }
 
+//Helper Function: Build Email Data for Booking Confirmation
 function buildEmailData(clean) {
   // Date aur Time ko merge karke {{datetime}} ke liye prepare karein
   const pickupDate = clean.pickup_date || "";
@@ -149,6 +150,7 @@ function buildEmailData(clean) {
   };
 }
 
+//Helper Function: Paerse JSON Fields in Booking Object
 const parseJSONFields = (row) => {
   if (!row) return row;
 
@@ -176,6 +178,7 @@ const parseJSONFields = (row) => {
   return parsed;
 };
 
+// Helper Function: Safely convert value to nullable integer
 function toNullableInt(value) {
   if (
     value === undefined ||
@@ -188,6 +191,7 @@ function toNullableInt(value) {
   return Number(value);
 }
 
+// Helper Function: Safely convert value to nullable float
 function toNullableFloat(value) {
   if (
     value === undefined ||
@@ -200,6 +204,7 @@ function toNullableFloat(value) {
   return parseFloat(value);
 }
 
+// Helper Function: Determine if Booking Update Notification should be skipped
 function shouldSkipUpdateNotification(bookingClean, payload) {
   const statusId = Number(
     payload?.booking_status_id ?? bookingClean?.booking_status_id,
@@ -208,6 +213,23 @@ function shouldSkipUpdateNotification(bookingClean, payload) {
   const isFobTrue = fobRaw === true || fobRaw === "true";
 
   return statusId === 15 && isFobTrue;
+}
+
+// Helper Function: Resolve Fare Meter Status based on Driver Features
+async function resolveDriverFareMeter(driverId, companyId, currentFareMeter) {
+  if (!driverId) return currentFareMeter;
+
+  const driverFeatures = await driverAppFeatureModel.getByDriverId(
+    driverId,
+    companyId,
+  );
+
+  if (driverFeatures && driverFeatures.fare_meter !== undefined) {
+    return Boolean(driverFeatures.fare_meter);
+  }
+
+  // Agar feature record na mile to existing/default behavior ke mutabiq true ya currentFareMeter rakhein
+  return currentFareMeter !== undefined ? Boolean(currentFareMeter) : true;
 }
 
 // ---------------------------------------------------------
@@ -663,11 +685,36 @@ async function createReturnWayBooking(payload) {
       customerId = await upsertCustomer(pool, payload);
     }
 
+    /* ---------------- FARE METER FROM DRIVER FEATURES ---------------- */
+let outboundFareMeter = payload.fare_meter;
+if (payload.driver_id) {
+  const outboundFeatures = await driverAppFeatureModel.getByDriverId(
+    payload.driver_id,
+    payload.company_id,
+  );
+  outboundFareMeter = outboundFeatures
+    ? Boolean(outboundFeatures.fare_meter)
+    : true;
+}
+
+const returnDriverId = payload.return_driver_id ?? payload.driver_id;
+let returnFareMeter = payload.return_fare_meter ?? outboundFareMeter;
+if (returnDriverId) {
+  const returnFeatures = await driverAppFeatureModel.getByDriverId(
+    returnDriverId,
+    payload.company_id,
+  );
+  returnFareMeter = returnFeatures
+    ? Boolean(returnFeatures.fare_meter)
+    : true;
+}
+
     /* ---------------- OUTBOUND ---------------- */
     // 🔥 FIX: Pehla argument poolClient (pool) hona chahiye, baqi payload spread karein
     const outboundPayload = {
       ...payload,
       journey_type_id: 3,
+      fare_meter: outboundFareMeter ?? false,
     };
     const outbound = await normalizeBookingPayload(pool, outboundPayload);
 
@@ -729,6 +776,7 @@ async function createReturnWayBooking(payload) {
       driver_id: payload.return_driver_id,
       associated_booking: outboundInserted.id,
       journey_type_id: 3,
+      fare_meter: returnFareMeter ?? false,
     };
 
     const normalizedReturn = await normalizeBookingPayload(pool, returnPayload);

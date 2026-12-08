@@ -96,7 +96,7 @@ function initWebSockets(server) {
         handleCompanySubscriptionSocket(ws, req);
       } else if (url.startsWith("/websocket/chat")) {
         handleChatSocket(ws, req);
-      }else if (url.startsWith("/websocket/customer-tracking")) {
+      } else if (url.startsWith("/websocket/customer-tracking")) {
         handleCustomerTrackingConnection(ws, req);
       } else {
         logger.warn("ws:rejected", { url });

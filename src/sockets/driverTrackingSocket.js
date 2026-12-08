@@ -89,7 +89,7 @@
 //       d.driver_status,
 //       d.last_login_at,
 //       d.has_pda,
-      
+
 //       -- Vehicle Type (Dynamic)
 //       CASE 
 //         WHEN d.use_company_vehicle = true THEN vt_cv.name
@@ -278,7 +278,7 @@
 //       d.driver_status,
 //       d.last_login_at,
 //       d.has_pda,
-      
+
 //       -- Vehicle Type (Dynamic)
 //       CASE 
 //         WHEN d.use_company_vehicle = true THEN vt_cv.name
@@ -491,31 +491,31 @@ function handleCustomerTrackingConnection(ws, req) {
 
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(
-  JSON.stringify({
-    event: "BOOKING_TRACKING_INIT",
-    data: {
-      bookingId: snapshot.booking_id,
-      bookingStatusId: snapshot.booking_status_id,
-      bookingStatus: snapshot.booking_status || null,
-      driver: snapshot.driver_id
-        ? {
-            id: snapshot.driver_id,
-            name: snapshot.name,
-            username: snapshot.username,
-            zone: snapshot.zone,
-            latitude: snapshot.latitude,
-            longitude: snapshot.longitude,
-            driver_status: snapshot.driver_status,
-            vehicle_type: snapshot.vehicle_type,
-            vehicle_no: snapshot.vehicle_no,
-            make: snapshot.make,
-            model: snapshot.model,
-            color: snapshot.color,
-          }
-        : null,
-    },
-  })
-);
+          JSON.stringify({
+            event: "BOOKING_TRACKING_INIT",
+            data: {
+              bookingId: snapshot.booking_id,
+              bookingStatusId: snapshot.booking_status_id,
+              bookingStatus: snapshot.booking_status || null,
+              driver: snapshot.driver_id
+                ? {
+                  id: snapshot.driver_id,
+                  name: snapshot.name,
+                  username: snapshot.username,
+                  zone: snapshot.zone,
+                  latitude: snapshot.latitude,
+                  longitude: snapshot.longitude,
+                  driver_status: snapshot.driver_status,
+                  vehicle_type: snapshot.vehicle_type,
+                  vehicle_no: snapshot.vehicle_no,
+                  make: snapshot.make,
+                  model: snapshot.model,
+                  color: snapshot.color,
+                }
+                : null,
+            },
+          })
+        );
       }
     } catch (err) {
       logger.error("ws:customer-booking-init-error", {
@@ -565,26 +565,26 @@ async function broadcastToActiveBookingCustomers(driverId, lat, lng, zone = null
     sendToClients(clients, {
       event: "BOOKING_DRIVER_LOCATION_UPDATE",
       data: {
-    bookingId: booking.id,
-    bookingStatusId: booking.booking_status_id,
-    bookingStatus: booking.booking_status || snapshot.booking_status || null,
-    driver: {
-      id: snapshot.driver_id,
-      name: snapshot.name,
-      username: snapshot.username,
-      zone: zone ?? snapshot.zone ?? null,
-      latitude: lat,
-      longitude: lng,
-      driver_status: snapshot.driver_status,
-      vehicle_type: snapshot.vehicle_type,
-      vehicle_no: snapshot.vehicle_no,
-      make: snapshot.make,
-      model: snapshot.model,
-      color: snapshot.color,
-    },
-    updatedAt: new Date().toISOString(),
-  },
-});
+        bookingId: booking.id,
+        bookingStatusId: booking.booking_status_id,
+        bookingStatus: booking.booking_status || snapshot.booking_status || null,
+        driver: {
+          id: snapshot.driver_id,
+          name: snapshot.name,
+          username: snapshot.username,
+          zone: zone ?? snapshot.zone ?? null,
+          latitude: lat,
+          longitude: lng,
+          driver_status: snapshot.driver_status,
+          vehicle_type: snapshot.vehicle_type,
+          vehicle_no: snapshot.vehicle_no,
+          make: snapshot.make,
+          model: snapshot.model,
+          color: snapshot.color,
+        },
+        updatedAt: new Date().toISOString(),
+      },
+    });
   }
 }
 

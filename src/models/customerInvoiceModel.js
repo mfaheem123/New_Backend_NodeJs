@@ -257,7 +257,89 @@ exports.deleteCustomerInvoice = async (id) => {
 // ---------------------------------------------------------
 // GET CUSTOMER INVOICE BY ID
 // ---------------------------------------------------------
-exports.getById = async (id) => {
+// exports.getById = async (id) => {
+//   const invoiceResult = await pool.query(
+//     `
+//     SELECT
+//       ci.*,
+
+//       json_build_object(
+//         'id', c.id,
+//         'name', c.name,
+//         'email', c.email,
+//         'mobile', c.mobile,
+//         'telephone', c.telephone
+//       ) customer
+
+//     FROM customer_invoices ci
+
+//     LEFT JOIN customers c
+//     ON c.id = ci.customer_id
+
+//     WHERE ci.id = $1
+//     `,
+//     [id],
+//   );
+
+//   if (!invoiceResult.rows.length) {
+//     return null;
+//   }
+
+//   const invoice = invoiceResult.rows[0];
+
+//   const lineItems = await pool.query(
+//     `
+//     SELECT *
+//     FROM customer_invoice_lineitems
+//     WHERE customer_invoice_id = $1
+//     ORDER BY id
+//     `,
+//     [id],
+//   );
+
+//   const enrichedItems = [];
+
+//   for (const item of lineItems.rows) {
+//     const bookingResult = await pool.query(
+//       `
+//       ${ENRICHED_SELECT_GETBYID}
+//       WHERE b.id = $1
+//       `,
+//       [item.booking_id],
+//     );
+
+//     enrichedItems.push({
+//       ...item,
+//       booking: bookingResult.rows[0] || null,
+//     });
+//   }
+
+//   invoice.customer_invoice_lineitems = enrichedItems;
+
+//   return invoice;
+// };
+
+// ---------------------------------------------------------
+// GET CUSTOMER INVOICE BY ID (WITH LINE ITEM SEARCH FILTERS)
+// ---------------------------------------------------------
+exports.getById = async (id, filters = {}) => {
+  const {
+    ref_number,
+    datetime,
+    pickup,
+    dropoff,
+    vehicle,
+    journey_type,
+    payment_type,
+    fare,
+    parking_charges,
+    waiting_charges,
+    extra_drop_charges,
+    meet_and_greet,
+    congestion_charges,
+    total_charges,
+  } = filters;
+
   const invoiceResult = await pool.query(
     `
     SELECT
@@ -269,13 +351,10 @@ exports.getById = async (id) => {
         'email', c.email,
         'mobile', c.mobile,
         'telephone', c.telephone
-      ) customer
+      ) AS customer
 
     FROM customer_invoices ci
-
-    LEFT JOIN customers c
-    ON c.id = ci.customer_id
-
+    LEFT JOIN customers c ON c.id = ci.customer_id
     WHERE ci.id = $1
     `,
     [id],
@@ -287,34 +366,142 @@ exports.getById = async (id) => {
 
   const invoice = invoiceResult.rows[0];
 
-  const lineItems = await pool.query(
-    `
-    SELECT *
-    FROM customer_invoice_lineitems
-    WHERE customer_invoice_id = $1
-    ORDER BY id
-    `,
-    [id],
-  );
+  const values = [id];
+  let idx = 2;
+  const bookingConditions = [];
 
-  const enrichedItems = [];
-
-  for (const item of lineItems.rows) {
-    const bookingResult = await pool.query(
-      `
-      ${ENRICHED_SELECT_GETBYID}
-      WHERE b.id = $1
-      `,
-      [item.booking_id],
-    );
-
-    enrichedItems.push({
-      ...item,
-      booking: bookingResult.rows[0] || null,
-    });
+  // 1. REF#
+  if (ref_number) {
+    bookingConditions.push(`b.reference_number ILIKE $${idx++}`);
+    values.push(`%${ref_number}%`);
   }
 
-  invoice.customer_invoice_lineitems = enrichedItems;
+  // 2. DATETIME
+  if (datetime) {
+    bookingConditions.push(
+      `(b.pickup_date::text || ' ' || b.pickup_time) ILIKE $${idx++}`,
+    );
+    values.push(`%${datetime}%`);
+  }
+
+  // 3. PICKUP
+  if (pickup) {
+    bookingConditions.push(`b.pickup ILIKE $${idx++}`);
+    values.push(`%${pickup}%`);
+  }
+
+  // 4. DROPOFF
+  if (dropoff) {
+    bookingConditions.push(`b.dropoff ILIKE $${idx++}`);
+    values.push(`%${dropoff}%`);
+  }
+
+  // 5. VEH
+  if (vehicle) {
+    bookingConditions.push(`vt.name ILIKE $${idx++}`);
+    values.push(`%${vehicle}%`);
+  }
+
+  // 6. J/T
+  if (journey_type) {
+    bookingConditions.push(`jt.journey_type ILIKE $${idx++}`);
+    values.push(`%${journey_type}%`);
+  }
+
+  // 7. P/T
+  if (payment_type) {
+    bookingConditions.push(`pt.name ILIKE $${idx++}`);
+    values.push(`%${payment_type}%`);
+  }
+
+  // 8. FARE
+  if (fare) {
+    bookingConditions.push(`b.fares::text ILIKE $${idx++}`);
+    values.push(`%${fare}%`);
+  }
+
+  // 9. PC
+  if (parking_charges) {
+    bookingConditions.push(`b.parking_charges::text ILIKE $${idx++}`);
+    values.push(`%${parking_charges}%`);
+  }
+
+  // 10. WC
+  if (waiting_charges) {
+    bookingConditions.push(`b.waiting_charges::text ILIKE $${idx++}`);
+    values.push(`%${waiting_charges}%`);
+  }
+
+  // 11. EDC
+  if (extra_drop_charges) {
+    bookingConditions.push(`b.extra_drop_charges::text ILIKE $${idx++}`);
+    values.push(`%${extra_drop_charges}%`);
+  }
+
+  // 12. M&G
+  if (meet_and_greet) {
+    bookingConditions.push(`b.meet_and_greet::text ILIKE $${idx++}`);
+    values.push(`%${meet_and_greet}%`);
+  }
+
+  // 13. CC
+  if (congestion_charges) {
+    bookingConditions.push(`b.congestion_charges::text ILIKE $${idx++}`);
+    values.push(`%${congestion_charges}%`);
+  }
+
+  // 14. TOTAL
+  if (total_charges) {
+    bookingConditions.push(`b.total_charges::text ILIKE $${idx++}`);
+    values.push(`%${total_charges}%`);
+  }
+
+  const extraFilterClause =
+    bookingConditions.length > 0
+      ? `AND ${bookingConditions.join(" AND ")}`
+      : "";
+
+  const lineItemsResult = await pool.query(
+    `
+    SELECT
+      cil.id,
+      cil.customer_invoice_id,
+      cil.booking_id,
+      cil.created_at,
+      json_build_object(
+        'id', b.id,
+        'reference_number', b.reference_number,
+        'pickup_date', b.pickup_date,
+        'pickup_time', b.pickup_time,
+        'pickup', b.pickup,
+        'dropoff', b.dropoff,
+        'viapoints', b.viapoints,
+        'name', b.name,
+        'fares', b.fares,
+        'parking_charges', b.parking_charges,
+        'waiting_charges', b.waiting_charges,
+        'extra_drop_charges', b.extra_drop_charges,
+        'meet_and_greet', b.meet_and_greet,
+        'congestion_charges', b.congestion_charges,
+        'total_charges', b.total_charges,
+        'vehicle_type', json_build_object('name', vt.name),
+        'journey_type', json_build_object('journey_type', jt.journey_type),
+        'payment_type', json_build_object('name', pt.name)
+      ) AS booking
+    FROM customer_invoice_lineitems cil
+    INNER JOIN bookings b
+      ON b.id = cil.booking_id
+      ${extraFilterClause}
+    LEFT JOIN vehicle_types vt ON b.vehicle_type_id = vt.id
+    LEFT JOIN journey_types jt ON b.journey_type_id = jt.id
+    LEFT JOIN payment_types pt ON b.payment_type_id = pt.id
+    WHERE cil.customer_invoice_id = $1
+    ORDER BY cil.id
+    `,
+    values,
+  );
+
+  invoice.customer_invoice_lineitems = lineItemsResult.rows;
 
   return invoice;
 };
