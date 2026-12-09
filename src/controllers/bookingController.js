@@ -68,6 +68,7 @@ const {
 } = require("../sockets/driverWebSocket");
 const {
   notifyDriverBookingStatus,
+  notifyBookingStatusToCustomer
 } = require("../sockets/driverTrackingSocket");
 const {
   sendBookingNotification,
@@ -981,6 +982,16 @@ exports.updateBookingStatus = async (req, res) => {
     // 9. CENTRALIZED STATE SYNC (Available / Busy / FOB / Future / SinBin sab handle karega)
     if (driverId) {
       await syncDriverState(driverId);
+    }
+
+    // 9B. SOCKET NOTIFY — CUSTOMER & DASHBOARD
+    try {
+      await notifyBookingStatusToCustomer(bookingId, Number(booking_status_id));
+      if (driverId) {
+        await notifyDriverBookingStatus(driverId);
+      }
+    } catch (wsErr) {
+      console.error("❌ Socket Status Notify Error:", wsErr);
     }
 
     // =========================================================
