@@ -60,6 +60,7 @@ const {
   getBookingsForCustomerPreInvoice,
   getDriverPcoReport,
   getVehiclePcoReport,
+  confirmBookingById
 } = require("../models/bookingModel");
 const Driver = require("../models/driverModel");
 const {
@@ -2711,6 +2712,7 @@ exports.getBookingsForCustomerInvoice = async (req, res) => {
       customer,
       vehicle,
       journey_type,
+      payment_type,
       fare,
       parking_charges,
       waiting_charges,
@@ -2771,6 +2773,7 @@ exports.getBookingsForCustomerInvoice = async (req, res) => {
       customer,
       vehicle,
       journey_type,
+      payment_type,
       fare,
       parking_charges,
       waiting_charges,
@@ -3769,6 +3772,7 @@ exports.getBookingsForCustomerPreInvoice = async (req, res) => {
       customer,
       vehicle,
       journey_type,
+      payment_type,
       fare,
       parking_charges,
       waiting_charges,
@@ -3841,6 +3845,7 @@ exports.getBookingsForCustomerPreInvoice = async (req, res) => {
       customer,
       vehicle,
       journey_type,
+      payment_type,
       fare,
       parking_charges,
       waiting_charges,
@@ -3912,6 +3917,39 @@ exports.getVehiclePcoReport = async (req, res) => {
     return res.status(500).json({
       status: false,
       message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+
+// ---------------------------------------------------------
+// BOOKING CONFIRMATION (QUOTED, CUSTOMER APP, WEB)
+// ---------------------------------------------------------
+exports.confirmBookingById = async (req, res) => {
+  try {
+    const { bookingId } = req.body;
+
+    if (!bookingId) {
+      return res.status(400).json({
+        success: false,
+        message: "Booking ID is required",
+      });
+    }
+
+    
+
+    const result = await confirmBookingById(bookingId);
+
+    res.json({
+      success: true,
+      message: "Booking Confirmed Successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Error in confirmBookingById:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 };

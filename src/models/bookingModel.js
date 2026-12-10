@@ -2621,6 +2621,7 @@ const getBookingsForCustomerInvoice = async (filters) => {
     customer,
     vehicle,
     journey_type,
+    payment_type,
     fare,
     parking_charges,
     waiting_charges,
@@ -2675,6 +2676,12 @@ const getBookingsForCustomerInvoice = async (filters) => {
   if (journey_type) {
     conditions.push(`jt.journey_type ILIKE $${idx++}`);
     values.push(`%${journey_type}%`);
+  }
+
+  // 👇 Payment Type Name (pt.name) search filter
+  if (payment_type) {
+    conditions.push(`pt.name ILIKE $${idx++}`);
+    values.push(`%${payment_type}%`);
   }
 
   if (datetime) {
@@ -3780,6 +3787,7 @@ const getBookingsForCustomerPreInvoice = async (filters) => {
     customer,
     vehicle,
     journey_type,
+    payment_type,
     fare,
     parking_charges,
     waiting_charges,
@@ -3834,6 +3842,12 @@ const getBookingsForCustomerPreInvoice = async (filters) => {
   if (journey_type) {
     conditions.push(`jt.journey_type ILIKE $${idx++}`);
     values.push(`%${journey_type}%`);
+  }
+
+  // 👇 Payment Type Name (pt.name) search filter
+  if (payment_type) {
+    conditions.push(`pt.name ILIKE $${idx++}`);
+    values.push(`%${payment_type}%`);
   }
 
   if (datetime) {
@@ -4161,6 +4175,26 @@ const markBookingAsPaid = async ({
   return null;
 };
 
+
+// ---------------------------------------------------------
+// BOOKING CONFIRMATION (QUOTED, CUSTOMER APP, WEB)
+// ---------------------------------------------------------
+const confirmBookingById = async (id) => {
+  const query = `
+    UPDATE bookings
+    SET booking_status_id = 1,
+        updated_at = NOW(),
+        quoted = false,
+        quotation = false
+    WHERE id = $1
+    RETURNING *
+  `;
+  const result = await pool.query(query, [id]);
+  return result.rows[0];
+};
+
+
+
 module.exports = {
   pool,
   insertBookingRow,
@@ -4235,4 +4269,5 @@ module.exports = {
   getVehiclePcoReport,
   attachStripeCustomer,
   markBookingAsPaid,
+  confirmBookingById
 };

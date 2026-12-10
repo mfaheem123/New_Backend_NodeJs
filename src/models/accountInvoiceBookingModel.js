@@ -175,6 +175,7 @@ exports.getForAccountInvoice = async (filters) => {
     customer,
     vehicle,
     journey_type,
+    payment_type,
     fare,
     parking_charges,
     waiting_charges,
@@ -244,6 +245,12 @@ exports.getForAccountInvoice = async (filters) => {
   if (journey_type) {
     conditions.push(`jt.journey_type ILIKE $${idx++}`);
     values.push(`%${journey_type}%`);
+  }
+
+  // 6b. Payment Type (pt.name)
+  if (payment_type) {
+    conditions.push(`pt.name ILIKE $${idx++}`);
+    values.push(`%${payment_type}%`);
   }
 
   // 7. DateTime Filter (b.pickup_date + b.pickup_time ki jagah || use karein)
@@ -319,6 +326,7 @@ exports.getPreBookingForAccountPreInvoice = async (filters) => {
     customer,
     vehicle,
     journey_type,
+    payment_type,
     fare,
     parking_charges,
     waiting_charges,
@@ -393,6 +401,12 @@ exports.getPreBookingForAccountPreInvoice = async (filters) => {
   if (journey_type) {
     conditions.push(`jt.journey_type ILIKE $${idx++}`);
     values.push(`%${journey_type}%`);
+  }
+
+  // 6b. Payment Type (pt.name)
+  if (payment_type) {
+    conditions.push(`pt.name ILIKE $${idx++}`);
+    values.push(`%${payment_type}%`);
   }
 
   // 7. DateTime Filter (b.pickup_date + b.pickup_time ki jagah || use karein)

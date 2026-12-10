@@ -109,6 +109,7 @@ router.post("/fob-driver", bookingController.assignFOBBookingToDriver);
 router.post("/clear-selected", bookingController.clearSelectedBookings);
 router.post("/clear-all", bookingController.clearAllBookings);
 router.post("/cancel-booking/:id", bookingController.cancelBookingById);
+router.post("/confirm", bookingController.confirmBookingById);
 router.post("/multi-update", bookingController.updateMultiBookings);
 
 router.post(
