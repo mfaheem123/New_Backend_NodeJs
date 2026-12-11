@@ -83,6 +83,41 @@ exports.getByDriverId = async (req, res) => {
 // ---------------------------------------------------------
 // GET DRIVER RENT BY ID
 // ---------------------------------------------------------
+// exports.getById = async (req, res) => {
+//   try {
+//     const { id } = req.params;
+
+//     if (!id) {
+//       return res.status(400).json({
+//         status: false,
+//         message: "id is required",
+//       });
+//     }
+
+//     const rent = await DriverRent.getById(id);
+
+//     if (!rent) {
+//       return res.status(404).json({
+//         status: false,
+//         message: "Driver rent not found",
+//       });
+//     }
+
+//     return res.json({
+//       status: true,
+//       driver_rent: rent,
+//     });
+//   } catch (err) {
+//     return res.status(500).json({
+//       status: false,
+//       message: err.message,
+//     });
+//   }
+// };
+
+// ---------------------------------------------------------
+// GET DRIVER RENT BY ID (WITH LINE ITEM SEARCH FILTERS)
+// ---------------------------------------------------------
 exports.getById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -94,7 +129,41 @@ exports.getById = async (req, res) => {
       });
     }
 
-    const rent = await DriverRent.getById(id);
+    const {
+      ref_number,
+      datetime,
+      pickup,
+      dropoff,
+      vehicle,
+      account,
+      journey_type,
+      payment_type,
+      fare,
+      parking_charges,
+      waiting_charges,
+      extra_drop_charges,
+      congestion_charges,
+      commission,
+      total_charges,
+    } = req.query;
+
+    const rent = await DriverRent.getById(id, {
+      ref_number,
+      datetime,
+      pickup,
+      dropoff,
+      vehicle,
+      account,
+      journey_type,
+      payment_type,
+      fare,
+      parking_charges,
+      waiting_charges,
+      extra_drop_charges,
+      congestion_charges,
+      commission,
+      total_charges,
+    });
 
     if (!rent) {
       return res.status(404).json({

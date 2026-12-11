@@ -92,6 +92,41 @@ exports.getByDriverId = async (req, res) => {
 // ---------------------------------------------------------
 // GET DRIVER COMMISSION BY ID
 // ---------------------------------------------------------
+// exports.getById = async (req, res) => {
+//   try {
+//     const { id } = req.params;
+
+//     if (!id) {
+//       return res.status(400).json({
+//         status: false,
+//         message: "id is required",
+//       });
+//     }
+
+//     const commission = await DriverCommission.getById(id);
+
+//     if (!commission) {
+//       return res.status(404).json({
+//         status: false,
+//         message: "Driver commission not found",
+//       });
+//     }
+
+//     return res.json({
+//       status: true,
+//       driver_commission: commission,
+//     });
+//   } catch (err) {
+//     return res.status(500).json({
+//       status: false,
+//       message: err.message,
+//     });
+//   }
+// };
+
+// ---------------------------------------------------------
+// GET DRIVER COMMISSION BY ID (WITH LINE ITEM SEARCH FILTERS)
+// ---------------------------------------------------------
 exports.getById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -103,9 +138,43 @@ exports.getById = async (req, res) => {
       });
     }
 
-    const commission = await DriverCommission.getById(id);
+    const {
+      ref_number,
+      datetime,
+      pickup,
+      dropoff,
+      vehicle,
+      account,
+      journey_type,
+      payment_type,
+      fare,
+      parking_charges,
+      waiting_charges,
+      extra_drop_charges,
+      congestion_charges,
+      commission,
+      total_charges,
+    } = req.query;
 
-    if (!commission) {
+    const commissionData = await DriverCommission.getById(id, {
+      ref_number,
+      datetime,
+      pickup,
+      dropoff,
+      vehicle,
+      account,
+      journey_type,
+      payment_type,
+      fare,
+      parking_charges,
+      waiting_charges,
+      extra_drop_charges,
+      congestion_charges,
+      commission,
+      total_charges,
+    });
+
+    if (!commissionData) {
       return res.status(404).json({
         status: false,
         message: "Driver commission not found",
@@ -114,7 +183,7 @@ exports.getById = async (req, res) => {
 
     return res.json({
       status: true,
-      driver_commission: commission,
+      driver_commission: commissionData,
     });
   } catch (err) {
     return res.status(500).json({

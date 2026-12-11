@@ -1070,28 +1070,185 @@ const getBookingByDriverId = async (driver_id, lastdays) => {
 // ---------------------------------------------------------
 // GET BOOKING BY DRIVER COMMISSION
 // ---------------------------------------------------------
+// const getBookingByDriverCommission = async (
+//   driver_id,
+//   payment_type_ids,
+//   from_date,
+//   to_date,
+// ) => {
+//   const sql = `
+//     ${ENRICHED_SELECT}
+//     WHERE b.driver_id = $1 
+//     AND b.payment_type_id = ANY($2::int[])
+//     AND b.booking_status_id = 11
+//     AND b.commission_status = 'open'
+//     AND b.commission = true
+//     AND b.pickup_date::date BETWEEN $3::date AND $4::date
+//   `;
+
+//   const res = await pool.query(sql, [
+//     driver_id,
+//     payment_type_ids,
+//     from_date,
+//     to_date,
+//   ]);
+
+//   return res.rows;
+// };
+
+// ---------------------------------------------------------
+// GET BOOKING BY DRIVER COMMISSION (WITH DYNAMIC SEARCH FILTERS)
+// ---------------------------------------------------------
 const getBookingByDriverCommission = async (
   driver_id,
   payment_type_ids,
   from_date,
   to_date,
+  filters = {},
 ) => {
+  const {
+    ref_number,
+    datetime,
+    pickup,
+    dropoff,
+    vehicle,
+    account,
+    journey_type,
+    payment_type,
+    fare,
+    parking_charges,
+    waiting_charges,
+    extra_drop_charges,
+    congestion_charges,
+    commission_status,
+    commission,
+    total_charges,
+  } = filters;
+
+  const conditions = [];
+  const values = [];
+  let idx = 1;
+
+  // 1. Mandatory / Base Filters
+  conditions.push(`b.driver_id = $${idx++}`);
+  values.push(driver_id);
+
+  conditions.push(`b.payment_type_id = ANY($${idx++}::int[])`);
+  values.push(payment_type_ids);
+
+  conditions.push(`b.booking_status_id = 11`);
+  conditions.push(`b.commission_status = 'open'`);
+  conditions.push(`b.commission = true`);
+
+  conditions.push(`b.pickup_date::date BETWEEN $${idx++}::date AND $${idx++}::date`);
+  values.push(from_date, to_date);
+
+  // 2. Search Filters
+  // REF#
+  if (ref_number) {
+    conditions.push(`b.reference_number ILIKE $${idx++}`);
+    values.push(`%${ref_number}%`);
+  }
+
+  // DATETIME
+  if (datetime) {
+    conditions.push(
+      `(b.pickup_date::text || ' ' || b.pickup_time) ILIKE $${idx++}`,
+    );
+    values.push(`%${datetime}%`);
+  }
+
+  // PICKUP
+  if (pickup) {
+    conditions.push(`b.pickup ILIKE $${idx++}`);
+    values.push(`%${pickup}%`);
+  }
+
+  // DROPOFF
+  if (dropoff) {
+    conditions.push(`b.dropoff ILIKE $${idx++}`);
+    values.push(`%${dropoff}%`);
+  }
+
+  // VEH
+  if (vehicle) {
+    conditions.push(`vt.name ILIKE $${idx++}`);
+    values.push(`%${vehicle}%`);
+  }
+
+  // ACC (Account Name)
+  if (account) {
+    conditions.push(`a.name ILIKE $${idx++}`);
+    values.push(`%${account}%`);
+  }
+
+  // J/T
+  if (journey_type) {
+    conditions.push(`jt.journey_type ILIKE $${idx++}`);
+    values.push(`%${journey_type}%`);
+  }
+
+  // P/T
+  if (payment_type) {
+    conditions.push(`pt.name ILIKE $${idx++}`);
+    values.push(`%${payment_type}%`);
+  }
+
+  // FARE
+  if (fare) {
+    conditions.push(`b.fares::text ILIKE $${idx++}`);
+    values.push(`%${fare}%`);
+  }
+
+  // PC (Parking Charges)
+  if (parking_charges) {
+    conditions.push(`b.parking_charges::text ILIKE $${idx++}`);
+    values.push(`%${parking_charges}%`);
+  }
+
+  // WC (Waiting Charges)
+  if (waiting_charges) {
+    conditions.push(`b.waiting_charges::text ILIKE $${idx++}`);
+    values.push(`%${waiting_charges}%`);
+  }
+
+  // EDC (Extra Drop Charges)
+  if (extra_drop_charges) {
+    conditions.push(`b.extra_drop_charges::text ILIKE $${idx++}`);
+    values.push(`%${extra_drop_charges}%`);
+  }
+
+  // CC (Congestion Charges)
+  if (congestion_charges) {
+    conditions.push(`b.congestion_charges::text ILIKE $${idx++}`);
+    values.push(`%${congestion_charges}%`);
+  }
+
+  // W/COMM (agar aapke DB mein alag column hai jaise b.with_commission ya b.commission_status, to yahan adjust kar sakte hain)
+  if (commission_status) {
+    conditions.push(`b.commission_status::text ILIKE $${idx++}`);
+    values.push(`%${commission_status}%`);
+  }
+
+  // COMM
+  if (commission !== undefined && commission !== "") {
+    conditions.push(`b.commission::text ILIKE $${idx++}`);
+    values.push(`%${commission}%`);
+  }
+
+  // TOTAL
+  if (total_charges) {
+    conditions.push(`b.total_charges::text ILIKE $${idx++}`);
+    values.push(`%${total_charges}%`);
+  }
+
   const sql = `
     ${ENRICHED_SELECT}
-    WHERE b.driver_id = $1 
-    AND b.payment_type_id = ANY($2::int[])
-    AND b.booking_status_id = 11
-    AND b.commission_status = 'open'
-    AND b.commission = true
-    AND b.pickup_date::date BETWEEN $3::date AND $4::date
+    WHERE ${conditions.join(" AND ")}
+    ORDER BY b.pickup_date ASC, b.pickup_time ASC
   `;
 
-  const res = await pool.query(sql, [
-    driver_id,
-    payment_type_ids,
-    from_date,
-    to_date,
-  ]);
+  const res = await pool.query(sql, values);
 
   return res.rows;
 };

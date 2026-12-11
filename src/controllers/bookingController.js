@@ -1160,8 +1160,79 @@ exports.getBookingByDriverId = async (req, res) => {
 // ---------------------------------------------------------
 // GET BOOKING BY DRIVER COMMISSION
 // ---------------------------------------------------------
+// exports.getBookingByDriverCommission = async (req, res) => {
+//   const { driver_id, payment_type_id, from_date, to_date } = req.query;
+
+//   if (!driver_id || !payment_type_id || !from_date || !to_date) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "driver_id, payment_type_id, from_date and to_date are required",
+//     });
+//   }
+
+//   let paymentTypeArray;
+
+//   try {
+//     // handle both single and multiple values
+//     paymentTypeArray = Array.isArray(payment_type_id)
+//       ? payment_type_id.map(Number)
+//       : JSON.parse(payment_type_id).map(Number);
+//   } catch (err) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "payment_type_id must be valid array like [1,3]",
+//     });
+//   }
+
+//   const bookings = await getBookingByDriverCommission(
+//     Number(driver_id),
+//     paymentTypeArray,
+//     from_date,
+//     to_date,
+//   );
+
+//   if (!bookings.length) {
+//     return res.status(404).json({
+//       success: false,
+//       message: "No bookings found in given date range",
+//     });
+//   }
+
+//   const data = bookings.map(parseJSONFields);
+
+//   res.status(200).json({
+//     success: true,
+//     count: data.length,
+//     bookings: data,
+//   });
+// };
+
+// ---------------------------------------------------------
+// GET BOOKING BY DRIVER COMMISSION (WITH DYNAMIC SEARCH FILTERS)
+// ---------------------------------------------------------
 exports.getBookingByDriverCommission = async (req, res) => {
-  const { driver_id, payment_type_id, from_date, to_date } = req.query;
+  const {
+    driver_id,
+    payment_type_id,
+    from_date,
+    to_date,
+    ref_number,
+    datetime,
+    pickup,
+    dropoff,
+    vehicle,
+    account,
+    journey_type,
+    payment_type,
+    fare,
+    parking_charges,
+    waiting_charges,
+    extra_drop_charges,
+    congestion_charges,
+    commission_status,
+    commission,
+    total_charges,
+  } = req.query;
 
   if (!driver_id || !payment_type_id || !from_date || !to_date) {
     return res.status(400).json({
@@ -1189,6 +1260,24 @@ exports.getBookingByDriverCommission = async (req, res) => {
     paymentTypeArray,
     from_date,
     to_date,
+    {
+      ref_number,
+      datetime,
+      pickup,
+      dropoff,
+      vehicle,
+      account,
+      journey_type,
+      payment_type,
+      fare,
+      parking_charges,
+      waiting_charges,
+      extra_drop_charges,
+      congestion_charges,
+      commission_status,
+      commission,
+      total_charges,
+    },
   );
 
   if (!bookings.length) {

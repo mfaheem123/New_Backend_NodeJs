@@ -432,37 +432,77 @@ async function sendForcedEndBreakStatusNotification(driverId, break_status) {
 }
 
 // ---------------------------------------------------------
-// SEND RECOVER BOOKING NOTIFICATION TO DRIVER
+// SEND RECOVER BOOKING NOTIFICATION TO DRIVER AND CUSTOMER
 // ---------------------------------------------------------
 async function sendRecoverBookingNotification(driverId, booking) {
-  // 1️⃣ Driver ka FCM token lao
-  const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-    driverId,
-  ]);
+  // ---------------------------------------------------------
+  // 1️⃣ DRIVER NOTIFICATION
+  // ---------------------------------------------------------
+  if (driverId) {
+    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
+      driverId,
+    ]);
 
-  const fcmToken = res.rows[0]?.fcm_token;
-  if (!fcmToken) {
-    console.log("⚠️ No FCM token for driver:", driverId);
-    return;
+    const driverFcmToken = res.rows[0]?.fcm_token;
+    if (!driverFcmToken) {
+      console.log("⚠️ No FCM token for driver:", driverId);
+    } else {
+      const driverMessage = {
+        token: driverFcmToken,
+        notification: {
+          title: "Booking Recovered",
+          // body: `Pickup: ${booking.pickup}`,
+        },
+        data: {
+          booking_id: booking.id.toString(),
+          type: "RECOVER_BOOKING",
+          message: "Your Booking Has Been Recovered",
+        },
+      };
+
+      await safeSendNotification(driverMessage, { driverId });
+      console.log("✅ Notification sent to driver:", driverId);
+    }
   }
 
-  // 2️⃣ Notification payload
-  const message = {
-    token: fcmToken,
-    notification: {
-      title: "Booking Recover From Controller",
-      // body: `Pickup: ${booking.pickup}`,
-    },
-    data: {
-      booking_id: booking.id.toString(),
-      type: "RECOVER_BOOKING",
-    },
-  };
+  // ---------------------------------------------------------
+  // 2️⃣ CUSTOMER NOTIFICATION (If Booking Source is APP)
+  // ---------------------------------------------------------
+  if (
+    booking.booking_source &&
+    booking.booking_source.toUpperCase() === "APP" &&
+    booking.customer_id
+  ) {
+    const customerId = booking.customer_id;
 
-  // 3️⃣ Send
-  // await admin.messaging().send(message);
-  await safeSendNotification(message, { driverId });
-  console.log("✅ Notification sent to driver:", driverId);
+    const cusRes = await pool.query(
+      `SELECT fcm_token FROM customers WHERE id = $1`,
+      [customerId]
+    );
+
+    const cusFcmToken = cusRes.rows[0]?.fcm_token;
+    if (!cusFcmToken) {
+      console.log("⚠️ No FCM token for customer:", customerId);
+      return;
+    }
+
+    // Customer ke liye alag message object jisme cusFcmToken ho
+    const customerMessage = {
+      token: cusFcmToken,
+      notification: {
+        title: "Booking Recovered",
+        // body: "Your booking has been recovered and assigned to a driver.",
+      },
+      data: {
+        booking_id: booking.id.toString(),
+        type: "RECOVER_BOOKING",
+        message: "Your Booking Has Been Recovered",
+      },
+    };
+
+    await safeSendNotification(customerMessage, { customerId });
+    console.log("✅ Notification sent to customer:", customerId);
+  }
 }
 
 // ---------------------------------------------------------
@@ -990,37 +1030,74 @@ async function sendRejectNoPickupBookingNotification(driverId, booking) {
 }
 
 // ---------------------------------------------------------
-// SEND NO PICKUP BOOKING NOTIFICATION TO DRIVER
+// SEND NO PICKUP BOOKING NOTIFICATION TO DRIVER & CUSTOMER
 // ---------------------------------------------------------
 async function sendNoPickupBookingNotification(driverId, booking) {
-  // 1️⃣ Driver ka FCM token lao
-  const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-    driverId,
-  ]);
+  // ---------------------------------------------------------
+  // 1️⃣ DRIVER NOTIFICATION
+  // ---------------------------------------------------------
+  if (driverId) {
+    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
+      driverId,
+    ]);
 
-  const fcmToken = res.rows[0]?.fcm_token;
-  if (!fcmToken) {
-    console.log("⚠️ No FCM token for driver:", driverId);
-    return;
+    const driverFcmToken = res.rows[0]?.fcm_token;
+    if (!driverFcmToken) {
+      console.log("⚠️ No FCM token for driver:", driverId);
+    } else {
+      const driverMessage = {
+        token: driverFcmToken,
+        notification: {
+          title: "No Pickup Booking From Controller",
+          // body: `Pickup: ${booking.pickup}`,
+        },
+        data: {
+          booking_id: booking.id.toString(),
+          type: "NO_PICKUP_BOOKING",
+        },
+      };
+
+      await safeSendNotification(driverMessage, { driverId });
+      console.log("✅ Notification sent to driver:", driverId);
+    }
   }
 
-  // 2️⃣ Notification payload
-  const message = {
-    token: fcmToken,
-    notification: {
-      title: "No Pickup Booking From Controller",
-      // body: `Pickup: ${booking.pickup}`,
-    },
-    data: {
-      booking_id: booking.id.toString(),
-      type: "NO_PICKUP_BOOKING",
-    },
-  };
+  // ---------------------------------------------------------
+  // 2️⃣ CUSTOMER NOTIFICATION (If Booking Source is APP)
+  // ---------------------------------------------------------
+  if (
+    booking.booking_source &&
+    booking.booking_source.toUpperCase() === "APP" &&
+    booking.customer_id
+  ) {
+    const customerId = booking.customer_id;
 
-  // 3️⃣ Send
-  // await admin.messaging().send(message);
-  await safeSendNotification(message, { driverId });
-  console.log("✅ Notification sent to driver:", driverId);
+    const cusRes = await pool.query(
+      `SELECT fcm_token FROM customers WHERE id = $1`,
+      [customerId]
+    );
+
+    const cusFcmToken = cusRes.rows[0]?.fcm_token;
+    if (!cusFcmToken) {
+      console.log("⚠️ No FCM token for customer:", customerId);
+      return;
+    }
+
+    const customerMessage = {
+      token: cusFcmToken,
+      notification: {
+        title: "No Pickup Booking",
+        // body: "Your booking has been marked as No Pickup.",
+      },
+      data: {
+        booking_id: booking.id.toString(),
+        type: "NO_PICKUP_BOOKING",
+      },
+    };
+
+    await safeSendNotification(customerMessage, { customerId });
+    console.log("✅ Notification sent to customer:", customerId);
+  }
 }
 
 // ---------------------------------------------------------
@@ -1232,83 +1309,190 @@ async function sendForcedLoggedOutNotification(driverId, messages) {
 }
 
 // ---------------------------------------------------------
-// SEND NO SHOW NOTIFICATION TO DRIVER
+// SEND NO SHOW NOTIFICATION TO DRIVER & CUSTOMER
 // ---------------------------------------------------------
 async function sendNoShowBookingNotification(driverId, bookingId, messages) {
-  // 1️⃣ Driver ka FCM token lao
-  const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-    driverId,
-  ]);
+  // ---------------------------------------------------------
+  // 1️⃣ DRIVER NOTIFICATION
+  // ---------------------------------------------------------
+  if (driverId) {
+    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
+      driverId,
+    ]);
 
-  const fcmToken = res.rows[0]?.fcm_token;
-  if (!fcmToken) {
-    console.log("⚠️ No FCM token for driver:", driverId);
+    const driverFcmToken = res.rows[0]?.fcm_token;
+    if (!driverFcmToken) {
+      console.log("⚠️ No FCM token for driver:", driverId);
+    } else {
+      const driverMessage = {
+        token: driverFcmToken,
+        notification: {
+          title: "No Show Update",
+          body: "Your Booking Has Been Marked As No Show.",
+        },
+        data: {
+          driver_id: String(driverId),
+          booking_id: String(bookingId),
+          type: "NO_SHOW_UPDATE",
+          message: messages,
+        },
+      };
+
+      console.log("No Show Notification Data (Driver):", driverMessage);
+      await safeSendNotification(driverMessage, { driverId });
+      console.log("✅ Notification sent to driver:", driverId);
+    }
+  }
+
+  // ---------------------------------------------------------
+  // 2️⃣ CUSTOMER NOTIFICATION (Fetch booking details first)
+  // ---------------------------------------------------------
+  const bookingRes = await pool.query(
+    `SELECT customer_id, booking_source FROM bookings WHERE id = $1`,
+    [bookingId]
+  );
+
+  const booking = bookingRes.rows[0];
+  if (!booking) {
+    console.log("⚠️ Booking not found for No Show notification:", bookingId);
     return;
   }
 
-  // 2️⃣ Notification payload
-  const message = {
-    token: fcmToken,
-    notification: {
-      title: "No Show Update",
-      body: "Your Booking Has Been Marked As No Show.",
-    },
-    data: {
-      driver_id: String(driverId),
-      booking_id: String(bookingId),
-      type: "NO_SHOW_UPDATE",
-      message: messages,
-    },
-  };
+  if (
+    booking.booking_source &&
+    booking.booking_source.toUpperCase() === "APP" &&
+    booking.customer_id
+  ) {
+    const customerId = booking.customer_id;
 
-  console.log("No Show Notification Data:", message);
+    const cusRes = await pool.query(
+      `SELECT fcm_token FROM customers WHERE id = $1`,
+      [customerId]
+    );
 
-  // 3️⃣ Send
-  // await admin.messaging().send(message);
-  await safeSendNotification(message, { driverId });
+    const cusFcmToken = cusRes.rows[0]?.fcm_token;
+    if (!cusFcmToken) {
+      console.log("⚠️ No FCM token for customer:", customerId);
+      return;
+    }
 
-  console.log("✅ Notification sent to driver:", driverId);
+    const customerMessage = {
+      token: cusFcmToken,
+      notification: {
+        title: "No Show Update",
+        body: "Your Booking Has Been Marked As No Show.",
+      },
+      data: {
+        driver_id: String(driverId || ""),
+        booking_id: String(bookingId),
+        type: "NO_SHOW_UPDATE",
+        message: messages,
+      },
+    };
+
+    console.log("No Show Notification Data (Customer):", customerMessage);
+    await safeSendNotification(customerMessage, { customerId });
+    console.log("✅ Notification sent to customer:", customerId);
+  }
 }
 
 // ---------------------------------------------------------
-// SEND COMPLETE BOOKING NOTIFICATION FROM WEB TO DRIVER
+// SEND COMPLETE BOOKING NOTIFICATION FROM WEB TO DRIVER & CUSTOMER
 // ---------------------------------------------------------
 async function sendCompleteBookingFromWebNotification(driverId, bookingId) {
-  // 1️⃣ Driver ka FCM token lao
-  const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-    driverId,
-  ]);
+  // ---------------------------------------------------------
+  // 1️⃣ DRIVER NOTIFICATION
+  // ---------------------------------------------------------
+  if (driverId) {
+    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
+      driverId,
+    ]);
 
-  const fcmToken = res.rows[0]?.fcm_token;
-  if (!fcmToken) {
-    console.log("⚠️ No FCM token for driver:", driverId);
+    const driverFcmToken = res.rows[0]?.fcm_token;
+    if (!driverFcmToken) {
+      console.log("⚠️ No FCM token for driver:", driverId);
+    } else {
+      const driverMessages =
+        "Your booking has been completed from the web dashboard.";
+
+      const driverMessage = {
+        token: driverFcmToken,
+        notification: {
+          title: "Complete Booking Update",
+          body: "Your booking has been completed.",
+        },
+        data: {
+          driver_id: String(driverId),
+          booking_id: String(bookingId),
+          type: "COMPLETE_BOOKING_UPDATE",
+          message: driverMessages,
+        },
+      };
+
+      console.log("Complete Booking Notification Data (Driver):", driverMessage);
+      await safeSendNotification(driverMessage, { driverId });
+      console.log("✅ Notification sent to driver:", driverId);
+    }
+  }
+
+  // ---------------------------------------------------------
+  // 2️⃣ CUSTOMER NOTIFICATION (Fetch booking details first)
+  // ---------------------------------------------------------
+  const bookingRes = await pool.query(
+    `SELECT customer_id, booking_source FROM bookings WHERE id = $1`,
+    [bookingId]
+  );
+
+  const booking = bookingRes.rows[0];
+  if (!booking) {
+    console.log(
+      "⚠️ Booking not found for Complete Booking notification:",
+      bookingId
+    );
     return;
   }
 
-  const messages = "Your booking has been completed from the web dashboard.";
+  if (
+    booking.booking_source &&
+    booking.booking_source.toUpperCase() === "APP" &&
+    booking.customer_id
+  ) {
+    const customerId = booking.customer_id;
 
-  // 2️⃣ Notification payload
-  const message = {
-    token: fcmToken,
-    notification: {
-      title: "Complete Booking Update",
-      body: "Your booking has been completed.",
-    },
-    data: {
-      driver_id: String(driverId),
-      booking_id: String(bookingId),
-      type: "COMPLETE_BOOKING_UPDATE",
-      message: messages,
-    },
-  };
+    const cusRes = await pool.query(
+      `SELECT fcm_token FROM customers WHERE id = $1`,
+      [customerId]
+    );
 
-  console.log("Complete Booking Notification Data:", message);
+    const cusFcmToken = cusRes.rows[0]?.fcm_token;
+    if (!cusFcmToken) {
+      console.log("⚠️ No FCM token for customer:", customerId);
+      return;
+    }
 
-  // 3️⃣ Send
-  // await admin.messaging().send(message);
-  await safeSendNotification(message, { driverId });
+    const customerMessages = "Your booking has been completed.";
 
-  console.log("✅ Notification sent to driver:", driverId);
+    const customerMessage = {
+      token: cusFcmToken,
+      notification: {
+        title: "Booking Completed",
+        body: "Your booking has been completed. Thank you for riding with us!",
+      },
+      data: {
+        driver_id: String(driverId || ""),
+        booking_id: String(bookingId),
+        type: "COMPLETE_BOOKING_UPDATE",
+        message: customerMessages,
+      },
+    };
+
+    console.log(
+      "Complete Booking Notification Data (Customer):",
+      customerMessage
+    );
+    await safeSendNotification(customerMessage, { customerId });
+    console.log("✅ Notification sent to customer:", customerId);
+  }
 }
 
 // =========================================================
@@ -1371,6 +1555,7 @@ async function sendChatMessageNotification({
     console.error("❌ sendChatMessageNotification Error:", error);
   }
 }
+
 // ---------------------------------------------------------
 // SEND CHAT MESSAGE NOTIFICATION TO DRIVER
 // ---------------------------------------------------------
@@ -1522,40 +1707,80 @@ async function sendChatMessageToDashboard(
 }
 
 // ---------------------------------------------------------
-// SEND BOOKING UPDATE NOTIFICATION TO DRIVER
+// SEND BOOKING UPDATE NOTIFICATION TO DRIVER & CUSTOMER
 // ---------------------------------------------------------
 async function sendBookingUpdateNotification(driverId, booking) {
-  // 1️⃣ Driver ka FCM token lao
-  const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-    driverId,
-  ]);
-
-  const fcmToken = res.rows[0]?.fcm_token;
-  if (!fcmToken) {
-    console.log("⚠️ No FCM token for driver:", driverId);
-    return;
-  }
-
   const bookingPayload = { ...booking };
 
-  // 2️⃣ Notification payload
-  const message = {
-    token: fcmToken,
-    notification: {
-      title: "Your Booking Has Been Updated",
-      body: `Pickup: ${booking.pickup}`,
-    },
-    data: {
-      // booking: JSON.stringify(bookingPayload),
-      booking_id: String(booking.id),
-      type: "BOOKING_UPDATE",
-    },
-  };
-  console.log("BOOKING UPDATE Notification Data:", message);
-  // 3️⃣ Send
-  // await admin.messaging().send(message);
-  await safeSendNotification(message, { driverId });
-  console.log("✅ Notification sent to driver:", driverId);
+  // ---------------------------------------------------------
+  // 1️⃣ DRIVER NOTIFICATION
+  // ---------------------------------------------------------
+  if (driverId) {
+    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
+      driverId,
+    ]);
+
+    const driverFcmToken = res.rows[0]?.fcm_token;
+    if (!driverFcmToken) {
+      console.log("⚠️ No FCM token for driver:", driverId);
+    } else {
+      const driverMessage = {
+        token: driverFcmToken,
+        notification: {
+          title: "Your Booking Has Been Updated",
+          body: `Pickup: ${booking.pickup || ""}`,
+        },
+        data: {
+          // booking: JSON.stringify(bookingPayload),
+          booking_id: String(booking.id),
+          type: "BOOKING_UPDATE",
+        },
+      };
+
+      console.log("BOOKING UPDATE Notification Data (Driver):", driverMessage);
+      await safeSendNotification(driverMessage, { driverId });
+      console.log("✅ Notification sent to driver:", driverId);
+    }
+  }
+
+  // ---------------------------------------------------------
+  // 2️⃣ CUSTOMER NOTIFICATION (If Booking Source is APP)
+  // ---------------------------------------------------------
+  if (
+    booking.booking_source &&
+    booking.booking_source.toUpperCase() === "APP" &&
+    booking.customer_id
+  ) {
+    const customerId = booking.customer_id;
+
+    const cusRes = await pool.query(
+      `SELECT fcm_token FROM customers WHERE id = $1`,
+      [customerId]
+    );
+
+    const cusFcmToken = cusRes.rows[0]?.fcm_token;
+    if (!cusFcmToken) {
+      console.log("⚠️ No FCM token for customer:", customerId);
+      return;
+    }
+
+    const customerMessage = {
+      token: cusFcmToken,
+      notification: {
+        title: "Your Booking Has Been Updated",
+        body: `Pickup: ${booking.pickup || ""}`,
+      },
+      data: {
+        // booking: JSON.stringify(bookingPayload),
+        booking_id: String(booking.id),
+        type: "BOOKING_UPDATE",
+      },
+    };
+
+    console.log("BOOKING UPDATE Notification Data (Customer):", customerMessage);
+    await safeSendNotification(customerMessage, { customerId });
+    console.log("✅ Notification sent to customer:", customerId);
+  }
 }
 
 // ---------------------------------------------------------

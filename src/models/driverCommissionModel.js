@@ -214,20 +214,137 @@ class DriverCommission {
   // ---------------------------------------------------------
   // GET DRIVER COMMISSION BY ID
   // ---------------------------------------------------------
-  static async getById(id) {
-    const query = `
+  // static async getById(id) {
+  //   const query = `
+  //   SELECT 
+  //     dc.id,
+  //     dc.transaction_number,
+  //     dc.transaction_date,
+  //     dc.driver_id,
+  //     dc.jobs_total ,
+  //     dc.commission_total ,
+  //     dc.cash_jobs_total ,
+  //     dc.account_jobs_total ,
+  //     dc.owed ,
+  //     dc.old_balance ,
+  //     dc.current_balance ,
+  //     dc.from_date,
+  //     dc.to_date,
+  //     dc.payment_type,
+  //     dc.last_modified,
+
+  //     -- Limited Driver Object
+  //     json_build_object(
+  //       'id', d.id,
+  //       'name', d.name,
+  //       'username', d.username,
+  //       'email', d.email,
+  //       'driver_commission', d.driver_commission,
+  //       'pda_rent', d.pda_rent,
+  //       'balance', d.balance,
+  //       'subsidiary_id', d.subsidiary_id
+  //     ) AS driver
+
+  //   FROM driver_commissions dc
+  //   JOIN drivers d ON dc.driver_id = d.id
+  //   WHERE dc.id = $1
+  // `;
+
+  //   const commissionRes = await db.query(query, [id]);
+
+  //   if (!commissionRes.rows.length) return null;
+
+  //   const lineItemsQuery = `
+  //   SELECT 
+  //     dcl.id,
+  //     dcl.driver_commission_id,
+  //     dcl.booking_id,
+
+  //     json_build_object(
+  //       'id', b.id,
+  //       'reference_number', b.reference_number,
+  //       'pickup_date', b.pickup_date,
+  //       'pickup_time', b.pickup_time,
+  //       'pickup', b.pickup,
+  //       'dropoff', b.dropoff,
+  //       'viapoints', b.viapoints,
+  //       'name', b.name,
+  //       'fares', b.fares::text,
+  //       'parking_charges', b.parking_charges::text,
+  //       'waiting_charges', b.waiting_charges::text,
+  //       'extra_drop_charges', b.extra_drop_charges::text,
+  //       'congestion_charges', b.congestion_charges::text,
+  //       'total_charges', b.total_charges::text,
+  //       'commission', b.commission,
+
+  //       'journey_type', 
+  //         json_build_object('journey_type', jt.journey_type),
+
+  //       'payment_type',
+  //         json_build_object('name', pt.name),
+
+  //       'vehicle_type',
+  //         json_build_object('name', vt.name),
+
+  //       'account',
+  //         CASE 
+  //           WHEN a.id IS NOT NULL 
+  //           THEN json_build_object('name', a.name)
+  //           ELSE NULL
+  //         END
+  //     ) AS booking
+
+  //   FROM driver_commission_lineitems dcl
+  //   JOIN bookings b ON dcl.booking_id = b.id
+  //   LEFT JOIN journey_types jt ON b.journey_type_id = jt.id
+  //   LEFT JOIN payment_types pt ON b.payment_type_id = pt.id
+  //   LEFT JOIN vehicle_types vt ON b.vehicle_type_id = vt.id
+  //   LEFT JOIN accounts a ON b.account_id = a.id
+  //   WHERE dcl.driver_commission_id = $1
+  // `;
+
+  //   const lineItemsRes = await db.query(lineItemsQuery, [id]);
+
+  //   commissionRes.rows[0].driver_commission_lineitems = lineItemsRes.rows;
+
+  //   return commissionRes.rows[0];
+  // }
+
+  // ---------------------------------------------------------
+// GET DRIVER COMMISSION BY ID (WITH LINE ITEM SEARCH FILTERS)
+// ---------------------------------------------------------
+static async getById(id, filters = {}) {
+  const {
+    ref_number,
+    datetime,
+    pickup,
+    dropoff,
+    vehicle,
+    account,
+    journey_type,
+    payment_type,
+    fare,
+    parking_charges,
+    waiting_charges,
+    extra_drop_charges,
+    congestion_charges,
+    commission,
+    total_charges,
+  } = filters;
+
+  const query = `
     SELECT 
       dc.id,
       dc.transaction_number,
       dc.transaction_date,
       dc.driver_id,
-      dc.jobs_total ,
-      dc.commission_total ,
-      dc.cash_jobs_total ,
-      dc.account_jobs_total ,
-      dc.owed ,
-      dc.old_balance ,
-      dc.current_balance ,
+      dc.jobs_total,
+      dc.commission_total,
+      dc.cash_jobs_total,
+      dc.account_jobs_total,
+      dc.owed,
+      dc.old_balance,
+      dc.current_balance,
       dc.from_date,
       dc.to_date,
       dc.payment_type,
@@ -250,11 +367,112 @@ class DriverCommission {
     WHERE dc.id = $1
   `;
 
-    const commissionRes = await db.query(query, [id]);
+  const commissionRes = await db.query(query, [id]);
 
-    if (!commissionRes.rows.length) return null;
+  if (!commissionRes.rows.length) return null;
 
-    const lineItemsQuery = `
+  const values = [id];
+  let idx = 2;
+  const bookingConditions = [];
+
+  // 1. REF#
+  if (ref_number) {
+    bookingConditions.push(`b.reference_number ILIKE $${idx++}`);
+    values.push(`%${ref_number}%`);
+  }
+
+  // 2. DATETIME
+  if (datetime) {
+    bookingConditions.push(
+      `(b.pickup_date::text || ' ' || b.pickup_time) ILIKE $${idx++}`
+    );
+    values.push(`%${datetime}%`);
+  }
+
+  // 3. PICKUP
+  if (pickup) {
+    bookingConditions.push(`b.pickup ILIKE $${idx++}`);
+    values.push(`%${pickup}%`);
+  }
+
+  // 4. DROPOFF
+  if (dropoff) {
+    bookingConditions.push(`b.dropoff ILIKE $${idx++}`);
+    values.push(`%${dropoff}%`);
+  }
+
+  // 5. VEH
+  if (vehicle) {
+    bookingConditions.push(`vt.name ILIKE $${idx++}`);
+    values.push(`%${vehicle}%`);
+  }
+
+  // 6. ACC
+  if (account) {
+    bookingConditions.push(`a.name ILIKE $${idx++}`);
+    values.push(`%${account}%`);
+  }
+
+  // 7. J/T
+  if (journey_type) {
+    bookingConditions.push(`jt.journey_type ILIKE $${idx++}`);
+    values.push(`%${journey_type}%`);
+  }
+
+  // 8. P/T
+  if (payment_type) {
+    bookingConditions.push(`pt.name ILIKE $${idx++}`);
+    values.push(`%${payment_type}%`);
+  }
+
+  // 9. FARE
+  if (fare) {
+    bookingConditions.push(`b.fares::text ILIKE $${idx++}`);
+    values.push(`%${fare}%`);
+  }
+
+  // 10. PC
+  if (parking_charges) {
+    bookingConditions.push(`b.parking_charges::text ILIKE $${idx++}`);
+    values.push(`%${parking_charges}%`);
+  }
+
+  // 11. WC
+  if (waiting_charges) {
+    bookingConditions.push(`b.waiting_charges::text ILIKE $${idx++}`);
+    values.push(`%${waiting_charges}%`);
+  }
+
+  // 12. EDC
+  if (extra_drop_charges) {
+    bookingConditions.push(`b.extra_drop_charges::text ILIKE $${idx++}`);
+    values.push(`%${extra_drop_charges}%`);
+  }
+
+  // 13. CC
+  if (congestion_charges) {
+    bookingConditions.push(`b.congestion_charges::text ILIKE $${idx++}`);
+    values.push(`%${congestion_charges}%`);
+  }
+
+  // 14. COMM
+  if (commission !== undefined && commission !== "") {
+    bookingConditions.push(`b.commission::text ILIKE $${idx++}`);
+    values.push(`%${commission}%`);
+  }
+
+  // 15. TOTAL
+  if (total_charges) {
+    bookingConditions.push(`b.total_charges::text ILIKE $${idx++}`);
+    values.push(`%${total_charges}%`);
+  }
+
+  const extraFilterClause =
+    bookingConditions.length > 0
+      ? `AND ${bookingConditions.join(" AND ")}`
+      : "";
+
+  const lineItemsQuery = `
     SELECT 
       dcl.id,
       dcl.driver_commission_id,
@@ -295,20 +513,23 @@ class DriverCommission {
       ) AS booking
 
     FROM driver_commission_lineitems dcl
-    JOIN bookings b ON dcl.booking_id = b.id
+    JOIN bookings b
+      ON dcl.booking_id = b.id
+      ${extraFilterClause}
     LEFT JOIN journey_types jt ON b.journey_type_id = jt.id
     LEFT JOIN payment_types pt ON b.payment_type_id = pt.id
     LEFT JOIN vehicle_types vt ON b.vehicle_type_id = vt.id
     LEFT JOIN accounts a ON b.account_id = a.id
     WHERE dcl.driver_commission_id = $1
+    ORDER BY dcl.id
   `;
 
-    const lineItemsRes = await db.query(lineItemsQuery, [id]);
+  const lineItemsRes = await db.query(lineItemsQuery, values);
 
-    commissionRes.rows[0].driver_commission_lineitems = lineItemsRes.rows;
+  commissionRes.rows[0].driver_commission_lineitems = lineItemsRes.rows;
 
-    return commissionRes.rows[0];
-  }
+  return commissionRes.rows[0];
+}
 
   // ---------------------------------------------------------
   // UPDATE DRIVER COMMISSION BY ID
