@@ -77,7 +77,7 @@
 //       // 1️⃣ DRIVER FETCH
 //       // ==============================
 //       const result = await db.query(
-//         `SELECT 
+//         `SELECT
 //       d.id,
 //       d.name,
 //       d.username,
@@ -91,31 +91,31 @@
 //       d.has_pda,
 
 //       -- Vehicle Type (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN vt_cv.name
 //         ELSE vt_v.name
 //       END AS vehicle_type,
 
 //       -- Vehicle Number (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN cv.vehicle_number
 //         ELSE v.vehicle_number
 //       END AS vehicle_no,
 
 //       -- Vehicle Make (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN cv.make
 //         ELSE v.make
 //       END AS make,
 
 //       -- Vehicle Model (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN cv.model
 //         ELSE v.model
 //       END AS model,
 
 //       -- Vehicle Color (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN cv.color
 //         ELSE v.color
 //       END AS color
@@ -123,17 +123,17 @@
 //     FROM drivers d
 
 //     -- Company vehicle joins
-//     LEFT JOIN company_vehicles cv 
+//     LEFT JOIN company_vehicles cv
 //       ON cv.id = d.company_vehicle_id
 
-//     LEFT JOIN vehicle_types vt_cv 
+//     LEFT JOIN vehicle_types vt_cv
 //       ON vt_cv.id = cv.vehicle_type_id
 
 //     -- Personal vehicle joins
-//     LEFT JOIN vehicles v 
+//     LEFT JOIN vehicles v
 //       ON v.id = d.vehicle_id
 
-//     LEFT JOIN vehicle_types vt_v 
+//     LEFT JOIN vehicle_types vt_v
 //       ON vt_v.id = v.vehicle_type_id
 //       WHERE d.id = $1`,
 //         [driverId],
@@ -266,7 +266,7 @@
 // async function notifyDriverBookingStatus(driverId, lat = null, lng = null) {
 //   try {
 //     const result = await db.query(
-//       `SELECT 
+//       `SELECT
 //       d.id,
 //       d.name,
 //       d.username,
@@ -280,31 +280,31 @@
 //       d.has_pda,
 
 //       -- Vehicle Type (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN vt_cv.name
 //         ELSE vt_v.name
 //       END AS vehicle_type,
 
 //       -- Vehicle Number (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN cv.vehicle_number
 //         ELSE v.vehicle_number
 //       END AS vehicle_no,
 
 //       -- Vehicle Make (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN cv.make
 //         ELSE v.make
 //       END AS make,
 
 //       -- Vehicle Model (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN cv.model
 //         ELSE v.model
 //       END AS model,
 
 //       -- Vehicle Color (Dynamic)
-//       CASE 
+//       CASE
 //         WHEN d.use_company_vehicle = true THEN cv.color
 //         ELSE v.color
 //       END AS color
@@ -312,17 +312,17 @@
 //     FROM drivers d
 
 //     -- Company vehicle joins
-//     LEFT JOIN company_vehicles cv 
+//     LEFT JOIN company_vehicles cv
 //       ON cv.id = d.company_vehicle_id
 
-//     LEFT JOIN vehicle_types vt_cv 
+//     LEFT JOIN vehicle_types vt_cv
 //       ON vt_cv.id = cv.vehicle_type_id
 
 //     -- Personal vehicle joins
-//     LEFT JOIN vehicles v 
+//     LEFT JOIN vehicles v
 //       ON v.id = d.vehicle_id
 
-//     LEFT JOIN vehicle_types vt_v 
+//     LEFT JOIN vehicle_types vt_v
 //       ON vt_v.id = v.vehicle_type_id
 //       WHERE d.id = $1`,
 //       [driverId],
@@ -377,8 +377,6 @@
 //   handleTrackingDashboardSocket,
 //   notifyDriverBookingStatus,
 // };
-
-
 
 const WebSocket = require("ws");
 const logger = require("../utils/logger");
@@ -499,22 +497,22 @@ function handleCustomerTrackingConnection(ws, req) {
               bookingStatus: snapshot.booking_status || null,
               driver: snapshot.driver_id
                 ? {
-                  id: snapshot.driver_id,
-                  name: snapshot.name,
-                  username: snapshot.username,
-                  zone: snapshot.zone,
-                  latitude: snapshot.latitude,
-                  longitude: snapshot.longitude,
-                  driver_status: snapshot.driver_status,
-                  vehicle_type: snapshot.vehicle_type,
-                  vehicle_no: snapshot.vehicle_no,
-                  make: snapshot.make,
-                  model: snapshot.model,
-                  color: snapshot.color,
-                }
+                    id: snapshot.driver_id,
+                    name: snapshot.name,
+                    username: snapshot.username,
+                    zone: snapshot.zone,
+                    latitude: snapshot.latitude,
+                    longitude: snapshot.longitude,
+                    driver_status: snapshot.driver_status,
+                    vehicle_type: snapshot.vehicle_type,
+                    vehicle_no: snapshot.vehicle_no,
+                    make: snapshot.make,
+                    model: snapshot.model,
+                    color: snapshot.color,
+                  }
                 : null,
             },
-          })
+          }),
         );
       }
     } catch (err) {
@@ -539,7 +537,9 @@ function handleCustomerTrackingConnection(ws, req) {
 
   ws.on("close", () => {
     removeBookingSubscriber(ws.bookingId, ws);
-    logger.info("ws:customer-booking-disconnected", { bookingId: ws.bookingId });
+    logger.info("ws:customer-booking-disconnected", {
+      bookingId: ws.bookingId,
+    });
   });
 
   ws.on("error", (err) => {
@@ -551,15 +551,24 @@ function handleCustomerTrackingConnection(ws, req) {
   });
 }
 
-async function broadcastToActiveBookingCustomers(driverId, lat, lng, zone = null) {
-  const activeBookings = await trackingModel.getActiveBookingsByDriverId(driverId);
+async function broadcastToActiveBookingCustomers(
+  driverId,
+  lat,
+  lng,
+  zone = null,
+) {
+  const activeBookings =
+    await trackingModel.getActiveBookingsByDriverId(driverId);
   if (!activeBookings.length) return;
 
   for (const booking of activeBookings) {
     const clients = bookingSubscribers.get(String(booking.id));
     if (!clients || !clients.size) continue;
 
-    const snapshot = await trackingModel.getBookingSnapshot(booking.id, driverId);
+    const snapshot = await trackingModel.getBookingSnapshot(
+      booking.id,
+      driverId,
+    );
     if (!snapshot) continue;
 
     sendToClients(clients, {
@@ -567,7 +576,8 @@ async function broadcastToActiveBookingCustomers(driverId, lat, lng, zone = null
       data: {
         bookingId: booking.id,
         bookingStatusId: booking.booking_status_id,
-        bookingStatus: booking.booking_status || snapshot.booking_status || null,
+        bookingStatus:
+          booking.booking_status || snapshot.booking_status || null,
         driver: {
           id: snapshot.driver_id,
           name: snapshot.name,
@@ -602,7 +612,11 @@ function handleDriverTrackingConnection(ws) {
       if (!driver) return;
 
       let prevLocation = lastDriverLocation.get(driverId);
-      if (!prevLocation && driver.latitude != null && driver.longitude != null) {
+      if (
+        !prevLocation &&
+        driver.latitude != null &&
+        driver.longitude != null
+      ) {
         prevLocation = {
           lat: parseFloat(driver.latitude),
           lng: parseFloat(driver.longitude),
@@ -618,7 +632,7 @@ function handleDriverTrackingConnection(ws) {
           prevLocation.lat,
           prevLocation.lng,
           lat,
-          lng
+          lng,
         );
         if (distance >= 3) {
           shouldBroadcast = true;
@@ -627,7 +641,12 @@ function handleDriverTrackingConnection(ws) {
 
       lastDriverLocation.set(driverId, { lat, lng, zone });
 
-      await trackingModel.updateDriverLocation(driverId, lat, lng, zone || null);
+      await trackingModel.updateDriverLocation(
+        driverId,
+        lat,
+        lng,
+        zone || null,
+      );
 
       const now = Date.now();
       const last = lastSavedAt.get(driverId) || 0;

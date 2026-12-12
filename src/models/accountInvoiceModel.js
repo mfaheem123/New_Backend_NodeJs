@@ -318,7 +318,7 @@ exports.getAll = async ({
 //     const query = `
 //       SELECT
 //         ai.*,
-        
+
 //         -- Account Object
 //         json_build_object(
 //           'id', a.id,
@@ -391,8 +391,8 @@ exports.getAll = async ({
 //         ) AS account,
 
 //         -- Department
-//         CASE 
-//           WHEN d.id IS NOT NULL THEN 
+//         CASE
+//           WHEN d.id IS NOT NULL THEN
 //             json_build_object('id', d.id, 'name', d.name)
 //           ELSE NULL
 //         END AS account_department,
@@ -497,7 +497,7 @@ exports.getById = async (id, filters = {}) => {
     // 2. DATETIME
     if (datetime) {
       bookingConditions.push(
-        `(b.pickup_date::text || ' ' || b.pickup_time) ILIKE $${idx++}`
+        `(b.pickup_date::text || ' ' || b.pickup_time) ILIKE $${idx++}`,
       );
       values.push(`%${datetime}%`);
     }

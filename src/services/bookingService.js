@@ -686,28 +686,28 @@ async function createReturnWayBooking(payload) {
     }
 
     /* ---------------- FARE METER FROM DRIVER FEATURES ---------------- */
-let outboundFareMeter = payload.fare_meter;
-if (payload.driver_id) {
-  const outboundFeatures = await driverAppFeatureModel.getByDriverId(
-    payload.driver_id,
-    payload.company_id,
-  );
-  outboundFareMeter = outboundFeatures
-    ? Boolean(outboundFeatures.fare_meter)
-    : true;
-}
+    let outboundFareMeter = payload.fare_meter;
+    if (payload.driver_id) {
+      const outboundFeatures = await driverAppFeatureModel.getByDriverId(
+        payload.driver_id,
+        payload.company_id,
+      );
+      outboundFareMeter = outboundFeatures
+        ? Boolean(outboundFeatures.fare_meter)
+        : true;
+    }
 
-const returnDriverId = payload.return_driver_id ?? payload.driver_id;
-let returnFareMeter = payload.return_fare_meter ?? outboundFareMeter;
-if (returnDriverId) {
-  const returnFeatures = await driverAppFeatureModel.getByDriverId(
-    returnDriverId,
-    payload.company_id,
-  );
-  returnFareMeter = returnFeatures
-    ? Boolean(returnFeatures.fare_meter)
-    : true;
-}
+    const returnDriverId = payload.return_driver_id ?? payload.driver_id;
+    let returnFareMeter = payload.return_fare_meter ?? outboundFareMeter;
+    if (returnDriverId) {
+      const returnFeatures = await driverAppFeatureModel.getByDriverId(
+        returnDriverId,
+        payload.company_id,
+      );
+      returnFareMeter = returnFeatures
+        ? Boolean(returnFeatures.fare_meter)
+        : true;
+    }
 
     /* ---------------- OUTBOUND ---------------- */
     // 🔥 FIX: Pehla argument poolClient (pool) hona chahiye, baqi payload spread karein

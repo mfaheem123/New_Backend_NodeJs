@@ -216,7 +216,7 @@ class DriverCommission {
   // ---------------------------------------------------------
   // static async getById(id) {
   //   const query = `
-  //   SELECT 
+  //   SELECT
   //     dc.id,
   //     dc.transaction_number,
   //     dc.transaction_date,
@@ -255,7 +255,7 @@ class DriverCommission {
   //   if (!commissionRes.rows.length) return null;
 
   //   const lineItemsQuery = `
-  //   SELECT 
+  //   SELECT
   //     dcl.id,
   //     dcl.driver_commission_id,
   //     dcl.booking_id,
@@ -277,7 +277,7 @@ class DriverCommission {
   //       'total_charges', b.total_charges::text,
   //       'commission', b.commission,
 
-  //       'journey_type', 
+  //       'journey_type',
   //         json_build_object('journey_type', jt.journey_type),
 
   //       'payment_type',
@@ -287,8 +287,8 @@ class DriverCommission {
   //         json_build_object('name', vt.name),
 
   //       'account',
-  //         CASE 
-  //           WHEN a.id IS NOT NULL 
+  //         CASE
+  //           WHEN a.id IS NOT NULL
   //           THEN json_build_object('name', a.name)
   //           ELSE NULL
   //         END
@@ -311,28 +311,28 @@ class DriverCommission {
   // }
 
   // ---------------------------------------------------------
-// GET DRIVER COMMISSION BY ID (WITH LINE ITEM SEARCH FILTERS)
-// ---------------------------------------------------------
-static async getById(id, filters = {}) {
-  const {
-    ref_number,
-    datetime,
-    pickup,
-    dropoff,
-    vehicle,
-    account,
-    journey_type,
-    payment_type,
-    fare,
-    parking_charges,
-    waiting_charges,
-    extra_drop_charges,
-    congestion_charges,
-    commission,
-    total_charges,
-  } = filters;
+  // GET DRIVER COMMISSION BY ID (WITH LINE ITEM SEARCH FILTERS)
+  // ---------------------------------------------------------
+  static async getById(id, filters = {}) {
+    const {
+      ref_number,
+      datetime,
+      pickup,
+      dropoff,
+      vehicle,
+      account,
+      journey_type,
+      payment_type,
+      fare,
+      parking_charges,
+      waiting_charges,
+      extra_drop_charges,
+      congestion_charges,
+      commission,
+      total_charges,
+    } = filters;
 
-  const query = `
+    const query = `
     SELECT 
       dc.id,
       dc.transaction_number,
@@ -367,112 +367,112 @@ static async getById(id, filters = {}) {
     WHERE dc.id = $1
   `;
 
-  const commissionRes = await db.query(query, [id]);
+    const commissionRes = await db.query(query, [id]);
 
-  if (!commissionRes.rows.length) return null;
+    if (!commissionRes.rows.length) return null;
 
-  const values = [id];
-  let idx = 2;
-  const bookingConditions = [];
+    const values = [id];
+    let idx = 2;
+    const bookingConditions = [];
 
-  // 1. REF#
-  if (ref_number) {
-    bookingConditions.push(`b.reference_number ILIKE $${idx++}`);
-    values.push(`%${ref_number}%`);
-  }
+    // 1. REF#
+    if (ref_number) {
+      bookingConditions.push(`b.reference_number ILIKE $${idx++}`);
+      values.push(`%${ref_number}%`);
+    }
 
-  // 2. DATETIME
-  if (datetime) {
-    bookingConditions.push(
-      `(b.pickup_date::text || ' ' || b.pickup_time) ILIKE $${idx++}`
-    );
-    values.push(`%${datetime}%`);
-  }
+    // 2. DATETIME
+    if (datetime) {
+      bookingConditions.push(
+        `(b.pickup_date::text || ' ' || b.pickup_time) ILIKE $${idx++}`,
+      );
+      values.push(`%${datetime}%`);
+    }
 
-  // 3. PICKUP
-  if (pickup) {
-    bookingConditions.push(`b.pickup ILIKE $${idx++}`);
-    values.push(`%${pickup}%`);
-  }
+    // 3. PICKUP
+    if (pickup) {
+      bookingConditions.push(`b.pickup ILIKE $${idx++}`);
+      values.push(`%${pickup}%`);
+    }
 
-  // 4. DROPOFF
-  if (dropoff) {
-    bookingConditions.push(`b.dropoff ILIKE $${idx++}`);
-    values.push(`%${dropoff}%`);
-  }
+    // 4. DROPOFF
+    if (dropoff) {
+      bookingConditions.push(`b.dropoff ILIKE $${idx++}`);
+      values.push(`%${dropoff}%`);
+    }
 
-  // 5. VEH
-  if (vehicle) {
-    bookingConditions.push(`vt.name ILIKE $${idx++}`);
-    values.push(`%${vehicle}%`);
-  }
+    // 5. VEH
+    if (vehicle) {
+      bookingConditions.push(`vt.name ILIKE $${idx++}`);
+      values.push(`%${vehicle}%`);
+    }
 
-  // 6. ACC
-  if (account) {
-    bookingConditions.push(`a.name ILIKE $${idx++}`);
-    values.push(`%${account}%`);
-  }
+    // 6. ACC
+    if (account) {
+      bookingConditions.push(`a.name ILIKE $${idx++}`);
+      values.push(`%${account}%`);
+    }
 
-  // 7. J/T
-  if (journey_type) {
-    bookingConditions.push(`jt.journey_type ILIKE $${idx++}`);
-    values.push(`%${journey_type}%`);
-  }
+    // 7. J/T
+    if (journey_type) {
+      bookingConditions.push(`jt.journey_type ILIKE $${idx++}`);
+      values.push(`%${journey_type}%`);
+    }
 
-  // 8. P/T
-  if (payment_type) {
-    bookingConditions.push(`pt.name ILIKE $${idx++}`);
-    values.push(`%${payment_type}%`);
-  }
+    // 8. P/T
+    if (payment_type) {
+      bookingConditions.push(`pt.name ILIKE $${idx++}`);
+      values.push(`%${payment_type}%`);
+    }
 
-  // 9. FARE
-  if (fare) {
-    bookingConditions.push(`b.fares::text ILIKE $${idx++}`);
-    values.push(`%${fare}%`);
-  }
+    // 9. FARE
+    if (fare) {
+      bookingConditions.push(`b.fares::text ILIKE $${idx++}`);
+      values.push(`%${fare}%`);
+    }
 
-  // 10. PC
-  if (parking_charges) {
-    bookingConditions.push(`b.parking_charges::text ILIKE $${idx++}`);
-    values.push(`%${parking_charges}%`);
-  }
+    // 10. PC
+    if (parking_charges) {
+      bookingConditions.push(`b.parking_charges::text ILIKE $${idx++}`);
+      values.push(`%${parking_charges}%`);
+    }
 
-  // 11. WC
-  if (waiting_charges) {
-    bookingConditions.push(`b.waiting_charges::text ILIKE $${idx++}`);
-    values.push(`%${waiting_charges}%`);
-  }
+    // 11. WC
+    if (waiting_charges) {
+      bookingConditions.push(`b.waiting_charges::text ILIKE $${idx++}`);
+      values.push(`%${waiting_charges}%`);
+    }
 
-  // 12. EDC
-  if (extra_drop_charges) {
-    bookingConditions.push(`b.extra_drop_charges::text ILIKE $${idx++}`);
-    values.push(`%${extra_drop_charges}%`);
-  }
+    // 12. EDC
+    if (extra_drop_charges) {
+      bookingConditions.push(`b.extra_drop_charges::text ILIKE $${idx++}`);
+      values.push(`%${extra_drop_charges}%`);
+    }
 
-  // 13. CC
-  if (congestion_charges) {
-    bookingConditions.push(`b.congestion_charges::text ILIKE $${idx++}`);
-    values.push(`%${congestion_charges}%`);
-  }
+    // 13. CC
+    if (congestion_charges) {
+      bookingConditions.push(`b.congestion_charges::text ILIKE $${idx++}`);
+      values.push(`%${congestion_charges}%`);
+    }
 
-  // 14. COMM
-  if (commission !== undefined && commission !== "") {
-    bookingConditions.push(`b.commission::text ILIKE $${idx++}`);
-    values.push(`%${commission}%`);
-  }
+    // 14. COMM
+    if (commission !== undefined && commission !== "") {
+      bookingConditions.push(`b.commission::text ILIKE $${idx++}`);
+      values.push(`%${commission}%`);
+    }
 
-  // 15. TOTAL
-  if (total_charges) {
-    bookingConditions.push(`b.total_charges::text ILIKE $${idx++}`);
-    values.push(`%${total_charges}%`);
-  }
+    // 15. TOTAL
+    if (total_charges) {
+      bookingConditions.push(`b.total_charges::text ILIKE $${idx++}`);
+      values.push(`%${total_charges}%`);
+    }
 
-  const extraFilterClause =
-    bookingConditions.length > 0
-      ? `AND ${bookingConditions.join(" AND ")}`
-      : "";
+    const extraFilterClause =
+      bookingConditions.length > 0
+        ? `AND ${bookingConditions.join(" AND ")}`
+        : "";
 
-  const lineItemsQuery = `
+    const lineItemsQuery = `
     SELECT 
       dcl.id,
       dcl.driver_commission_id,
@@ -524,12 +524,12 @@ static async getById(id, filters = {}) {
     ORDER BY dcl.id
   `;
 
-  const lineItemsRes = await db.query(lineItemsQuery, values);
+    const lineItemsRes = await db.query(lineItemsQuery, values);
 
-  commissionRes.rows[0].driver_commission_lineitems = lineItemsRes.rows;
+    commissionRes.rows[0].driver_commission_lineitems = lineItemsRes.rows;
 
-  return commissionRes.rows[0];
-}
+    return commissionRes.rows[0];
+  }
 
   // ---------------------------------------------------------
   // UPDATE DRIVER COMMISSION BY ID

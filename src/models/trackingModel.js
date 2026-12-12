@@ -40,7 +40,7 @@ async function getDriverWithVehicleById(driverId) {
     LEFT JOIN vehicles v ON v.id = d.vehicle_id
     LEFT JOIN vehicle_types vt_v ON vt_v.id = v.vehicle_type_id
     WHERE d.id = $1`,
-    [driverId]
+    [driverId],
   );
 
   return result.rows[0] || null;
@@ -51,7 +51,7 @@ async function updateDriverLocation(driverId, lat, lng, zone = null) {
     `UPDATE drivers
      SET latitude = $1, longitude = $2, zone = COALESCE($3, zone)
      WHERE id = $4`,
-    [lat, lng, zone, driverId]
+    [lat, lng, zone, driverId],
   );
 }
 
@@ -59,7 +59,7 @@ async function insertDriverLocationLog(driverId, lat, lng) {
   await db.query(
     `INSERT INTO driver_location_logs (driver_id, latitude, longitude)
      VALUES ($1, $2, $3)`,
-    [driverId, lat, lng]
+    [driverId, lat, lng],
   );
 }
 
@@ -90,7 +90,7 @@ async function getBookingSnapshot(bookingId, overrideDriverId = null) {
     LEFT JOIN vehicles v ON v.id = d.vehicle_id
     LEFT JOIN vehicle_types vt_v ON vt_v.id = v.vehicle_type_id
     WHERE b.id = $1`,
-    [bookingId, overrideDriverId]
+    [bookingId, overrideDriverId],
   );
 
   return result.rows[0] || null;
@@ -106,7 +106,7 @@ async function getActiveBookingsByDriverId(driverId) {
      LEFT JOIN public.booking_statuses bs ON bs.id = b.booking_status_id
      WHERE b.driver_id = $1
        AND b.booking_status_id IN (3, 6, 9, 10, 15)`,
-    [driverId]
+    [driverId],
   );
 
   return result.rows;
@@ -117,7 +117,7 @@ async function getBookingStatusById(statusId) {
     `SELECT id, booking_status
      FROM public.booking_statuses
      WHERE id = $1`,
-    [statusId]
+    [statusId],
   );
 
   return result.rows[0] || null;

@@ -439,9 +439,10 @@ async function sendRecoverBookingNotification(driverId, booking) {
   // 1️⃣ DRIVER NOTIFICATION
   // ---------------------------------------------------------
   if (driverId) {
-    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-      driverId,
-    ]);
+    const res = await pool.query(
+      `SELECT fcm_token FROM drivers WHERE id = $1`,
+      [driverId],
+    );
 
     const driverFcmToken = res.rows[0]?.fcm_token;
     if (!driverFcmToken) {
@@ -477,7 +478,7 @@ async function sendRecoverBookingNotification(driverId, booking) {
 
     const cusRes = await pool.query(
       `SELECT fcm_token FROM customers WHERE id = $1`,
-      [customerId]
+      [customerId],
     );
 
     const cusFcmToken = cusRes.rows[0]?.fcm_token;
@@ -1037,9 +1038,10 @@ async function sendNoPickupBookingNotification(driverId, booking) {
   // 1️⃣ DRIVER NOTIFICATION
   // ---------------------------------------------------------
   if (driverId) {
-    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-      driverId,
-    ]);
+    const res = await pool.query(
+      `SELECT fcm_token FROM drivers WHERE id = $1`,
+      [driverId],
+    );
 
     const driverFcmToken = res.rows[0]?.fcm_token;
     if (!driverFcmToken) {
@@ -1074,7 +1076,7 @@ async function sendNoPickupBookingNotification(driverId, booking) {
 
     const cusRes = await pool.query(
       `SELECT fcm_token FROM customers WHERE id = $1`,
-      [customerId]
+      [customerId],
     );
 
     const cusFcmToken = cusRes.rows[0]?.fcm_token;
@@ -1316,9 +1318,10 @@ async function sendNoShowBookingNotification(driverId, bookingId, messages) {
   // 1️⃣ DRIVER NOTIFICATION
   // ---------------------------------------------------------
   if (driverId) {
-    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-      driverId,
-    ]);
+    const res = await pool.query(
+      `SELECT fcm_token FROM drivers WHERE id = $1`,
+      [driverId],
+    );
 
     const driverFcmToken = res.rows[0]?.fcm_token;
     if (!driverFcmToken) {
@@ -1349,7 +1352,7 @@ async function sendNoShowBookingNotification(driverId, bookingId, messages) {
   // ---------------------------------------------------------
   const bookingRes = await pool.query(
     `SELECT customer_id, booking_source FROM bookings WHERE id = $1`,
-    [bookingId]
+    [bookingId],
   );
 
   const booking = bookingRes.rows[0];
@@ -1367,7 +1370,7 @@ async function sendNoShowBookingNotification(driverId, bookingId, messages) {
 
     const cusRes = await pool.query(
       `SELECT fcm_token FROM customers WHERE id = $1`,
-      [customerId]
+      [customerId],
     );
 
     const cusFcmToken = cusRes.rows[0]?.fcm_token;
@@ -1404,9 +1407,10 @@ async function sendCompleteBookingFromWebNotification(driverId, bookingId) {
   // 1️⃣ DRIVER NOTIFICATION
   // ---------------------------------------------------------
   if (driverId) {
-    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-      driverId,
-    ]);
+    const res = await pool.query(
+      `SELECT fcm_token FROM drivers WHERE id = $1`,
+      [driverId],
+    );
 
     const driverFcmToken = res.rows[0]?.fcm_token;
     if (!driverFcmToken) {
@@ -1429,7 +1433,10 @@ async function sendCompleteBookingFromWebNotification(driverId, bookingId) {
         },
       };
 
-      console.log("Complete Booking Notification Data (Driver):", driverMessage);
+      console.log(
+        "Complete Booking Notification Data (Driver):",
+        driverMessage,
+      );
       await safeSendNotification(driverMessage, { driverId });
       console.log("✅ Notification sent to driver:", driverId);
     }
@@ -1440,14 +1447,14 @@ async function sendCompleteBookingFromWebNotification(driverId, bookingId) {
   // ---------------------------------------------------------
   const bookingRes = await pool.query(
     `SELECT customer_id, booking_source FROM bookings WHERE id = $1`,
-    [bookingId]
+    [bookingId],
   );
 
   const booking = bookingRes.rows[0];
   if (!booking) {
     console.log(
       "⚠️ Booking not found for Complete Booking notification:",
-      bookingId
+      bookingId,
     );
     return;
   }
@@ -1461,7 +1468,7 @@ async function sendCompleteBookingFromWebNotification(driverId, bookingId) {
 
     const cusRes = await pool.query(
       `SELECT fcm_token FROM customers WHERE id = $1`,
-      [customerId]
+      [customerId],
     );
 
     const cusFcmToken = cusRes.rows[0]?.fcm_token;
@@ -1488,7 +1495,7 @@ async function sendCompleteBookingFromWebNotification(driverId, bookingId) {
 
     console.log(
       "Complete Booking Notification Data (Customer):",
-      customerMessage
+      customerMessage,
     );
     await safeSendNotification(customerMessage, { customerId });
     console.log("✅ Notification sent to customer:", customerId);
@@ -1716,9 +1723,10 @@ async function sendBookingUpdateNotification(driverId, booking) {
   // 1️⃣ DRIVER NOTIFICATION
   // ---------------------------------------------------------
   if (driverId) {
-    const res = await pool.query(`SELECT fcm_token FROM drivers WHERE id = $1`, [
-      driverId,
-    ]);
+    const res = await pool.query(
+      `SELECT fcm_token FROM drivers WHERE id = $1`,
+      [driverId],
+    );
 
     const driverFcmToken = res.rows[0]?.fcm_token;
     if (!driverFcmToken) {
@@ -1755,7 +1763,7 @@ async function sendBookingUpdateNotification(driverId, booking) {
 
     const cusRes = await pool.query(
       `SELECT fcm_token FROM customers WHERE id = $1`,
-      [customerId]
+      [customerId],
     );
 
     const cusFcmToken = cusRes.rows[0]?.fcm_token;
@@ -1777,7 +1785,10 @@ async function sendBookingUpdateNotification(driverId, booking) {
       },
     };
 
-    console.log("BOOKING UPDATE Notification Data (Customer):", customerMessage);
+    console.log(
+      "BOOKING UPDATE Notification Data (Customer):",
+      customerMessage,
+    );
     await safeSendNotification(customerMessage, { customerId });
     console.log("✅ Notification sent to customer:", customerId);
   }

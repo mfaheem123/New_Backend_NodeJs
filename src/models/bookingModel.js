@@ -1078,7 +1078,7 @@ const getBookingByDriverId = async (driver_id, lastdays) => {
 // ) => {
 //   const sql = `
 //     ${ENRICHED_SELECT}
-//     WHERE b.driver_id = $1 
+//     WHERE b.driver_id = $1
 //     AND b.payment_type_id = ANY($2::int[])
 //     AND b.booking_status_id = 11
 //     AND b.commission_status = 'open'
@@ -1140,7 +1140,9 @@ const getBookingByDriverCommission = async (
   conditions.push(`b.commission_status = 'open'`);
   conditions.push(`b.commission = true`);
 
-  conditions.push(`b.pickup_date::date BETWEEN $${idx++}::date AND $${idx++}::date`);
+  conditions.push(
+    `b.pickup_date::date BETWEEN $${idx++}::date AND $${idx++}::date`,
+  );
   values.push(from_date, to_date);
 
   // 2. Search Filters
@@ -4332,7 +4334,6 @@ const markBookingAsPaid = async ({
   return null;
 };
 
-
 // ---------------------------------------------------------
 // BOOKING CONFIRMATION (QUOTED, CUSTOMER APP, WEB)
 // ---------------------------------------------------------
@@ -4349,8 +4350,6 @@ const confirmBookingById = async (id) => {
   const result = await pool.query(query, [id]);
   return result.rows[0];
 };
-
-
 
 module.exports = {
   pool,
@@ -4426,5 +4425,5 @@ module.exports = {
   getVehiclePcoReport,
   attachStripeCustomer,
   markBookingAsPaid,
-  confirmBookingById
+  confirmBookingById,
 };
