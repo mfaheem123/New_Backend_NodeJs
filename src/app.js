@@ -74,6 +74,7 @@ const driverCommissionPayRoutes = require("./routes/driverCommissionPayRoutes");
 const auditRoutes = require("./routes/auditRoutes");
 const searchCustomerAccountDriverRoutes = require("./routes/searchCustomerAccountDriverRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 
 const app = express();
 
@@ -211,6 +212,7 @@ app.use("/api/driver-pay", driverCommissionPayRoutes);
 app.use("/api/audits", auditRoutes);
 app.use("/api/sms-email", searchCustomerAccountDriverRoutes);
 app.use("/api/service", paymentRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // ✅ Print all routes in console (for debugging)
 function printRoutes(stack, prefix = "") {

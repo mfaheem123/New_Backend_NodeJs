@@ -60,7 +60,7 @@ const {
   getBookingsForCustomerPreInvoice,
   getDriverPcoReport,
   getVehiclePcoReport,
-  confirmBookingById
+  confirmBookingById,
 } = require("../models/bookingModel");
 const Driver = require("../models/driverModel");
 const {
@@ -69,7 +69,7 @@ const {
 } = require("../sockets/driverWebSocket");
 const {
   notifyDriverBookingStatus,
-  notifyBookingStatusToCustomer
+  notifyBookingStatusToCustomer,
 } = require("../sockets/driverTrackingSocket");
 const {
   sendBookingNotification,
@@ -421,7 +421,7 @@ exports.getBookingByTabs = async (req, res) => {
     const tabId = parseInt(req.params.id);
     const jobDue =
       Number.isInteger(parseInt(req.query.job_due)) &&
-        parseInt(req.query.job_due) > 0
+      parseInt(req.query.job_due) > 0
         ? parseInt(req.query.job_due)
         : null;
 
@@ -4010,7 +4010,6 @@ exports.getVehiclePcoReport = async (req, res) => {
   }
 };
 
-
 // ---------------------------------------------------------
 // BOOKING CONFIRMATION (QUOTED, CUSTOMER APP, WEB)
 // ---------------------------------------------------------
@@ -4024,8 +4023,6 @@ exports.confirmBookingById = async (req, res) => {
         message: "Booking ID is required",
       });
     }
-
-    
 
     const result = await confirmBookingById(bookingId);
 

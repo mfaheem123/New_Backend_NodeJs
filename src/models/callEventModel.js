@@ -374,6 +374,116 @@ const getCallLogsByStatus = async ({
   };
 };
 
+// Get Live Calls ("In use") for an extension for TODAY (UK/GMT timezone)
+const getLiveCallsByExtension = async ({ extension, companyId }) => {
+  if (!extension) {
+    return [];
+  }
+
+  const params = [String(extension).trim()];
+  let companyFilterSql = "";
+
+  if (companyId) {
+    params.push(Number(companyId));
+    companyFilterSql = ` AND e.company_id = $${params.length}`;
+  }
+
+  // Note: Handles both Unix seconds (< 1e12) and milliseconds (>= 1e12)
+  // Converts event timestamp to Europe/London ('today') so UK call times match UI
+  const query = `
+    WITH normalized_events AS (
+      SELECT
+        e.id,
+        e.company_id,
+        e.call_id,
+        e.dialled_number,
+        e.extension,
+        e.caller_id,
+        e.status,
+        e.event_time,
+        CASE
+          WHEN e.event_time > 1000000000000 THEN to_timestamp(e.event_time / 1000.0)
+          ELSE to_timestamp(e.event_time)
+        END AS event_ts_utc
+      FROM public.call_events e
+      WHERE e.extension = $1
+        AND e.status = 'In use'
+        ${companyFilterSql}
+    )
+    SELECT
+      ne.id,
+      ne.company_id,
+      ne.call_id,
+      ne.dialled_number,
+      ne.extension,
+      ne.caller_id,
+      ne.status,
+      ne.event_time AS time,
+      ne.event_ts_utc AS datetime,
+      to_char(ne.event_ts_utc AT TIME ZONE 'Europe/London', 'HH24:MI') AS formatted_time,
+      COALESCE(c.name, '') AS customer
+    FROM normalized_events ne
+    LEFT JOIN LATERAL (
+      SELECT name
+      FROM public.customers cust
+      WHERE cust.mobile = ne.caller_id
+      LIMIT 1
+    ) c ON true
+    WHERE (ne.event_ts_utc AT TIME ZONE 'Europe/London')::date =
+          (now() AT TIME ZONE 'Europe/London')::date
+    ORDER BY ne.event_time DESC, ne.id DESC
+  `;
+
+  try {
+    const result = await db.query(query, params);
+    return result.rows;
+  } catch (err) {
+    // Fallback if public.customers table does not exist yet
+    if (err.code === "42P01") {
+      const fallbackQuery = `
+        WITH normalized_events AS (
+          SELECT
+            e.id,
+            e.company_id,
+            e.call_id,
+            e.dialled_number,
+            e.extension,
+            e.caller_id,
+            e.status,
+            e.event_time,
+            CASE
+              WHEN e.event_time > 1000000000000 THEN to_timestamp(e.event_time / 1000.0)
+              ELSE to_timestamp(e.event_time)
+            END AS event_ts_utc
+          FROM public.call_events e
+          WHERE e.extension = $1
+            AND e.status = 'In use'
+            ${companyFilterSql}
+        )
+        SELECT
+          ne.id,
+          ne.company_id,
+          ne.call_id,
+          ne.dialled_number,
+          ne.extension,
+          ne.caller_id,
+          ne.status,
+          ne.event_time AS time,
+          ne.event_ts_utc AS datetime,
+          to_char(ne.event_ts_utc AT TIME ZONE 'Europe/London', 'HH24:MI') AS formatted_time,
+          ''::text AS customer
+        FROM normalized_events ne
+        WHERE (ne.event_ts_utc AT TIME ZONE 'Europe/London')::date =
+              (now() AT TIME ZONE 'Europe/London')::date
+        ORDER BY ne.event_time DESC, ne.id DESC
+      `;
+      const fallbackRes = await db.query(fallbackQuery, params);
+      return fallbackRes.rows;
+    }
+    throw err;
+  }
+};
+
 module.exports = {
   createBatch,
   insertSingleEvent,
@@ -383,4 +493,5 @@ module.exports = {
   deleteEventsByToken,
   getCompanyIdByCallEvent,
   getCallLogsByStatus,
+  getLiveCallsByExtension
 };

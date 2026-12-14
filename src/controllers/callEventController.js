@@ -347,3 +347,40 @@ exports.deleteCallEvents = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
+
+// GET /api/calls/live?extension=210
+exports.getLiveCalls = async (req, res) => {
+  try {
+    const { extension, company_id, companyId } = req.query;
+
+    if (!extension || String(extension).trim() === "") {
+      return res.status(400).json({
+        status: false,
+        count: 0,
+        live_calls: [],
+        message: "Extension query parameter is required.",
+      });
+    }
+
+    const resolvedCompanyId = company_id || companyId || req.user?.companyId;
+
+    const liveCalls = await CallEventModel.getLiveCallsByExtension({
+      extension,
+      companyId: resolvedCompanyId,
+    });
+
+    return res.status(200).json({
+      status: true,
+      count: liveCalls.length,
+      live_calls: liveCalls,
+    });
+  } catch (error) {
+    console.error("getLiveCalls error:", error);
+    return res.status(500).json({
+      status: false,
+      count: 0,
+      live_calls: [],
+      message: "Internal Server Error",
+    });
+  }
+};
