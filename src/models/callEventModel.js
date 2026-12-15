@@ -374,7 +374,9 @@ const getCallLogsByStatus = async ({
   };
 };
 
-// Get Live Calls ("In use") for an extension for TODAY (UK/GMT timezone)
+// ---------------------------------------------------------
+// GET LIVE CALLS BY EXTENSION (TODAY'S CALLS ONLY, EUROPE/LONDON TIMEZONE)
+// ---------------------------------------------------------
 const getLiveCallsByExtension = async ({ extension, companyId }) => {
   if (!extension) {
     return [];

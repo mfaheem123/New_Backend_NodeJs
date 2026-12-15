@@ -196,6 +196,7 @@ exports.getByIdCustomerInvoice = async (req, res) => {
       customer_invoice: invoice,
     });
   } catch (error) {
+    console.error("Error fetching customer invoice by ID:", error);
     res.status(500).json({
       status: false,
       message: error.message,

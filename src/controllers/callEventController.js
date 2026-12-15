@@ -348,7 +348,10 @@ exports.deleteCallEvents = async (req, res) => {
   }
 };
 
-// GET /api/calls/live?extension=210
+
+// ---------------------------------------------------------
+// GET LIVE CALLS BY EXTENSION
+// ---------------------------------------------------------
 exports.getLiveCalls = async (req, res) => {
   try {
     const { extension, company_id, companyId } = req.query;

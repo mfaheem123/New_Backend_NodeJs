@@ -396,19 +396,19 @@ exports.getById = async (id, filters = {}) => {
     values.push(`%${dropoff}%`);
   }
 
-  // 5. VEH
+  // 5. VEH (Vehicle Type Name)
   if (vehicle) {
     bookingConditions.push(`vt.name ILIKE $${idx++}`);
     values.push(`%${vehicle}%`);
   }
 
-  // 6. J/T
+  // 6. J/T (Journey Type Name)
   if (journey_type) {
     bookingConditions.push(`jt.journey_type ILIKE $${idx++}`);
     values.push(`%${journey_type}%`);
   }
 
-  // 7. P/T
+  // 7. P/T (Payment Type Name)
   if (payment_type) {
     bookingConditions.push(`pt.name ILIKE $${idx++}`);
     values.push(`%${payment_type}%`);
@@ -489,13 +489,12 @@ exports.getById = async (id, filters = {}) => {
         'payment_type', json_build_object('name', pt.name)
       ) AS booking
     FROM customer_invoice_lineitems cil
-    INNER JOIN bookings b
-      ON b.id = cil.booking_id
-      ${extraFilterClause}
+    INNER JOIN bookings b ON b.id = cil.booking_id
     LEFT JOIN vehicle_types vt ON b.vehicle_type_id = vt.id
     LEFT JOIN journey_types jt ON b.journey_type_id = jt.id
     LEFT JOIN payment_types pt ON b.payment_type_id = pt.id
     WHERE cil.customer_invoice_id = $1
+      ${extraFilterClause}
     ORDER BY cil.id
     `,
     values,
