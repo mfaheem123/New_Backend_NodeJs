@@ -30,13 +30,56 @@ exports.create = async (req, res) => {
 // ---------------------------------------------------------
 // GET DISTINCT DRIVER RENTS
 // ---------------------------------------------------------
+// exports.getDistinct = async (req, res) => {
+//   try {
+//     const offset = parseInt(req.query.offset) || 0;
+//     const limit = parseInt(req.query.limit) || 100;
+//     const company_id = req.query.company_id;
+
+//     const result = await DriverRent.getDistinct(offset, limit, company_id);
+
+//     return res.json({
+//       status: true,
+//       count: result.count,
+//       driver_rents: result.driver_rents,
+//     });
+//   } catch (err) {
+//     return res.status(500).json({
+//       status: false,
+//       message: err.message,
+//     });
+//   }
+// };
+
+// ---------------------------------------------------------
+// GET DISTINCT DRIVER RENTS (WITH SEARCH FILTERS)
+// ---------------------------------------------------------
 exports.getDistinct = async (req, res) => {
   try {
     const offset = parseInt(req.query.offset) || 0;
     const limit = parseInt(req.query.limit) || 100;
-    const company_id = req.query.company_id;
+    const {
+      company_id,
+      username,
+      name,
+      driver_type,
+      pda_rent,
+      rent,
+      last_modified,
+    } = req.query;
 
-    const result = await DriverRent.getDistinct(offset, limit, company_id);
+    const result = await DriverRent.getDistinct(
+      offset,
+      limit,
+      company_id,
+      {
+        username,
+        name,
+        driver_type,
+        pda_rent: pda_rent ?? rent,
+        last_modified,
+      },
+    );
 
     return res.json({
       status: true,

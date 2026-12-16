@@ -4,10 +4,10 @@ const router = express.Router();
 const EmployeeExtCtrl = require("../controllers/employeeExtensionsController");
 
 router.post("/add", EmployeeExtCtrl.add);
+router.post("/add-multiple", EmployeeExtCtrl.addMultiple);
 router.get("/getbyid/:id", EmployeeExtCtrl.getById);
 router.get("/get", EmployeeExtCtrl.get);
 router.post("/edit/:id", EmployeeExtCtrl.update);
 router.delete("/delete/:id", EmployeeExtCtrl.delete);
-router.post("/upsert", EmployeeExtCtrl.upsert);
 
 module.exports = router;

@@ -2581,7 +2581,6 @@ function sanitizeUpdateFields(obj) {
     "sms",
     "emailFlag",
     "emailflag",
-    "meet_and_greet",
     "add_return_fare",
     "fare_meter",
     "toggle_driver_text",

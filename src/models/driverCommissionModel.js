@@ -135,8 +135,110 @@ class DriverCommission {
   // ---------------------------------------------------------
   // GET DISTINCT DRIVER COMMISSIONS
   // ---------------------------------------------------------
-  static async getDistinct(offset, limit, company_id) {
-    const query = `
+  // static async getDistinct(offset, limit, company_id) {
+  //   const query = `
+  //   SELECT 
+  //     dc.driver_id,
+  //     COUNT(dc.id) AS count,
+  //     MAX(dc.last_modified) AS last_modified,
+  //     json_build_object(
+  //       'name', d.name,
+  //       'username', d.username,
+  //       'driver_type', d.driver_type,
+  //       'driver_commission', d.driver_commission,
+  //       'pda_rent', d.pda_rent,
+  //       'balance', d.balance,
+  //       'active', d.active,
+  //       'subsidiary_id', d.subsidiary_id
+  //     ) AS driver
+  //   FROM driver_commissions dc
+  //   JOIN drivers d ON dc.driver_id = d.id
+  //   WHERE dc.company_id = $3
+  //   GROUP BY dc.driver_id, d.id
+  //   ORDER BY MAX(dc.last_modified) DESC
+  //   LIMIT $1 OFFSET $2
+  // `;
+
+  //   const result = await db.query(query, [limit, offset, company_id]);
+
+  //   return {
+  //     count: result.rows.map((r) => ({
+  //       driver_id: r.driver_id,
+  //       id: r.driver_id,
+  //       count: r.count,
+  //       last_modified: r.last_modified,
+  //     })),
+  //     driver_commissions: result.rows.map((r) => ({
+  //       driver_id: r.driver_id,
+  //       driver: r.driver,
+  //     })),
+  //   };
+  // }
+
+  // ---------------------------------------------------------
+// GET DISTINCT DRIVER COMMISSIONS (WITH SEARCH FILTERS)
+// ---------------------------------------------------------
+static async getDistinct(offset, limit, company_id, filters = {}) {
+  const {
+    username,
+    name,
+    driver_type,
+    commission,
+    last_modified,
+  } = filters;
+
+  const values = [limit, offset];
+  let idx = 3; // $1 = limit, $2 = offset
+
+  const whereConditions = [];
+  const havingConditions = [];
+
+  if (company_id) {
+    whereConditions.push(`dc.company_id = $${idx++}`);
+    values.push(company_id);
+  }
+
+  // 1. USERNAME
+  if (username) {
+    whereConditions.push(`d.username ILIKE $${idx++}`);
+    values.push(`%${username}%`);
+  }
+
+  // 2. NAME
+  if (name) {
+    whereConditions.push(`d.name ILIKE $${idx++}`);
+    values.push(`%${name}%`);
+  }
+
+  // 3. TYPE (driver_type)
+  if (driver_type) {
+    whereConditions.push(`d.driver_type ILIKE $${idx++}`);
+    values.push(`%${driver_type}%`);
+  }
+
+  // 4. COMMISSION (driver_commission)
+  if (commission !== undefined && commission !== "") {
+    whereConditions.push(`d.driver_commission::text ILIKE $${idx++}`);
+    values.push(`%${commission}%`);
+  }
+
+  // 5. LAST MODIFIED (MAX aggregate par HAVING clause)
+  if (last_modified) {
+    havingConditions.push(`MAX(dc.last_modified)::text ILIKE $${idx++}`);
+    values.push(`%${last_modified}%`);
+  }
+
+  const whereClause =
+    whereConditions.length > 0
+      ? `WHERE ${whereConditions.join(" AND ")}`
+      : "";
+
+  const havingClause =
+    havingConditions.length > 0
+      ? `HAVING ${havingConditions.join(" AND ")}`
+      : "";
+
+  const query = `
     SELECT 
       dc.driver_id,
       COUNT(dc.id) AS count,
@@ -153,27 +255,28 @@ class DriverCommission {
       ) AS driver
     FROM driver_commissions dc
     JOIN drivers d ON dc.driver_id = d.id
-    WHERE dc.company_id = $3
+    ${whereClause}
     GROUP BY dc.driver_id, d.id
+    ${havingClause}
     ORDER BY MAX(dc.last_modified) DESC
     LIMIT $1 OFFSET $2
   `;
 
-    const result = await db.query(query, [limit, offset, company_id]);
+  const result = await db.query(query, values);
 
-    return {
-      count: result.rows.map((r) => ({
-        driver_id: r.driver_id,
-        id: r.driver_id,
-        count: r.count,
-        last_modified: r.last_modified,
-      })),
-      driver_commissions: result.rows.map((r) => ({
-        driver_id: r.driver_id,
-        driver: r.driver,
-      })),
-    };
-  }
+  return {
+    count: result.rows.map((r) => ({
+      driver_id: r.driver_id,
+      id: r.driver_id,
+      count: r.count,
+      last_modified: r.last_modified,
+    })),
+    driver_commissions: result.rows.map((r) => ({
+      driver_id: r.driver_id,
+      driver: r.driver,
+    })),
+  };
+}
 
   // ---------------------------------------------------------
   // GET DRIVER COMMISSION BY DRIVER ID
@@ -310,7 +413,7 @@ class DriverCommission {
   //   return commissionRes.rows[0];
   // }
 
-  // ---------------------------------------------------------
+// ---------------------------------------------------------
   // GET DRIVER COMMISSION BY ID (WITH LINE ITEM SEARCH FILTERS)
   // ---------------------------------------------------------
   static async getById(id, filters = {}) {
@@ -513,14 +616,13 @@ class DriverCommission {
       ) AS booking
 
     FROM driver_commission_lineitems dcl
-    JOIN bookings b
-      ON dcl.booking_id = b.id
-      ${extraFilterClause}
+    JOIN bookings b ON dcl.booking_id = b.id
     LEFT JOIN journey_types jt ON b.journey_type_id = jt.id
     LEFT JOIN payment_types pt ON b.payment_type_id = pt.id
     LEFT JOIN vehicle_types vt ON b.vehicle_type_id = vt.id
     LEFT JOIN accounts a ON b.account_id = a.id
     WHERE dcl.driver_commission_id = $1
+      ${extraFilterClause}
     ORDER BY dcl.id
   `;
 
