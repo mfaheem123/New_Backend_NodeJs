@@ -182,7 +182,7 @@ class DriverRent {
   //   };
   // }
 
-  // ---------------------------------------------------------
+// ---------------------------------------------------------
 // GET DISTINCT DRIVER RENTS (WITH SEARCH FILTERS)
 // ---------------------------------------------------------
 static async getDistinct(offset, limit, company_id, filters = {}) {
@@ -190,7 +190,7 @@ static async getDistinct(offset, limit, company_id, filters = {}) {
     username,
     name,
     driver_type,
-    pda_rent,
+    driver_rent,
     last_modified,
   } = filters;
 
@@ -223,10 +223,10 @@ static async getDistinct(offset, limit, company_id, filters = {}) {
     values.push(`%${driver_type}%`);
   }
 
-  // 4. RENT / PDA RENT
-  if (pda_rent !== undefined && pda_rent !== "") {
-    whereConditions.push(`d.pda_rent::text ILIKE $${idx++}`);
-    values.push(`%${pda_rent}%`);
+  // 4. DRIVER RENT (response mein 'driver_rent' d.driver_commission se aa raha hai)
+  if (driver_rent !== undefined && driver_rent !== "") {
+    whereConditions.push(`d.driver_commission::text ILIKE $${idx++}`);
+    values.push(`%${driver_rent}%`);
   }
 
   // 5. LAST MODIFIED (MAX aggregate par HAVING clause)

@@ -63,8 +63,8 @@ exports.getDistinct = async (req, res) => {
       username,
       name,
       driver_type,
+      driver_rent,
       pda_rent,
-      rent,
       last_modified,
     } = req.query;
 
@@ -76,7 +76,7 @@ exports.getDistinct = async (req, res) => {
         username,
         name,
         driver_type,
-        pda_rent: pda_rent ?? rent,
+        driver_rent: driver_rent ?? pda_rent,
         last_modified,
       },
     );
@@ -93,7 +93,6 @@ exports.getDistinct = async (req, res) => {
     });
   }
 };
-
 // ---------------------------------------------------------
 // GET DRIVER RENT BY DRIVER ID
 // ---------------------------------------------------------

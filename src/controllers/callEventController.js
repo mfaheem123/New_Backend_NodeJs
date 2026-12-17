@@ -225,16 +225,43 @@ exports.receiveCallEvents = async (req, res) => {
       await CallEventModel.upsertCallLogFromEvent(companyId, normalizedEvent);
 
       // CLI only on first IN_USE
-      if (normalizedStatus === "In use" && savedEvent.cli_triggered === false) {
-        notifyCLIOpen(companyId, event.extension, {
-          callId: event.callId,
-          callerId: event.callerId,
-          extension: event.extension,
-          dialledNumber: event.dialledNumber,
-        });
+      // if (normalizedStatus === "In use" && savedEvent.cli_triggered === false) {
+      //   notifyCLIOpen(companyId, event.extension, {
+      //     callId: event.callId,
+      //     callerId: event.callerId,
+      //     extension: event.extension,
+      //     dialledNumber: event.dialledNumber,
+      //   });
 
-        await CallEventModel.markCliTriggered(savedEvent.id);
-      }
+      //   await CallEventModel.markCliTriggered(savedEvent.id);
+      // }
+
+      // NEW CODE FOR MULTIPLE CLI 
+if (normalizedStatus === "In use" && savedEvent.cli_triggered === false) {
+  const effectiveCallId =
+    event.callId || `ext-${event.extension}-${event.callerId || "anon"}-${event.time || Date.now()}`;
+
+  notifyCLIOpen(companyId, event.extension, {
+    sessionKey: `${event.extension}:${effectiveCallId}`,
+    callId: effectiveCallId,
+    callerId: event.callerId,
+    extension: event.extension,
+    dialledNumber: event.dialledNumber,
+    status: "In use",
+  });
+
+  await CallEventModel.markCliTriggered(savedEvent.id);
+} else if (normalizedStatus === "Idle") {
+  const effectiveCallId =
+    event.callId || `ext-${event.extension}-${event.callerId || "anon"}-${event.time || Date.now()}`;
+
+  notifyCLICallEnded(companyId, event.extension, {
+    sessionKey: `${event.extension}:${effectiveCallId}`,
+    callId: effectiveCallId,
+    extension: event.extension,
+    status: "Idle",
+  });
+}
     }
 
     res.status(200).json({
