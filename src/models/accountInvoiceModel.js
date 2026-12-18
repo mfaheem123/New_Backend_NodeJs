@@ -915,3 +915,35 @@ exports.delete = async (id) => {
     throw err;
   }
 };
+
+// ---------------------------------------------------------
+// MARK ACCOUNT INVOICE AS PAID
+// ---------------------------------------------------------
+exports.markInvoiceAsPaid = async ({
+  invoiceId,
+  companyId,
+  stripeCustomerId,
+  stripePaymentId,
+}) => {
+  const query = `
+    UPDATE account_invoices
+    SET
+      stripe_customer_id = COALESCE($1, stripe_customer_id),
+      stripe_payment_id  = $2,
+      status             = 'paid',
+      updated_at         = CURRENT_TIMESTAMP
+    WHERE id = $3
+      AND ($4::int IS NULL OR company_id = $4)
+      AND COALESCE(stripe_payment_id, '') <> $2
+    RETURNING *
+  `;
+
+  const { rows } = await pool.query(query, [
+    stripeCustomerId || null,
+    stripePaymentId,
+    Number(invoiceId),
+    companyId ? Number(companyId) : null,
+  ]);
+
+  return rows[0] || null;
+};

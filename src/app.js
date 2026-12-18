@@ -7,6 +7,7 @@ const path = require("path");
 const fs = require("fs");
 const upload = multer();
 const paymentController = require("./controllers/paymentController");
+const invoicePaymentController = require("./controllers/invoicePaymentController");
 // const { globalRateLimiter } = require("./middlewares/rateLimiter");
 
 // Routes
@@ -75,6 +76,7 @@ const auditRoutes = require("./routes/auditRoutes");
 const searchCustomerAccountDriverRoutes = require("./routes/searchCustomerAccountDriverRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
+const invoicePaymentRoutes = require("./routes/invoicePaymentRoutes");
 
 const app = express();
 
@@ -109,6 +111,12 @@ app.post(
   "/webhook/stripe/:companyId",
   express.raw({ type: "application/json" }),
   paymentController.handleStripeWebhook,
+);
+
+app.post(
+  "/webhook/stripe/invoice/:companyId",
+  express.raw({ type: "application/json" }),
+  invoicePaymentController.handleInvoiceStripeWebhook,
 );
 
 // ✅ Increase JSON and URL-encoded body size limits (Fixes "PayloadTooLargeError")
@@ -213,6 +221,7 @@ app.use("/api/audits", auditRoutes);
 app.use("/api/sms-email", searchCustomerAccountDriverRoutes);
 app.use("/api/service", paymentRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/invoice-payments", invoicePaymentRoutes);
 
 // ✅ Print all routes in console (for debugging)
 function printRoutes(stack, prefix = "") {

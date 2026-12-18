@@ -139,31 +139,31 @@ const db = require("../db");
 
 // ADD SINGLE EMPLOYEE EXTENSION (Always inserts new row)
 const addEmployeeExtension = async (
-  employee_id,
-  extension_number,
-  permanent_flag = false,
-  company_id = 1,
-  setPrimary = false,
+employee_id,
+extension_number,
+permanent_flag = false,
+company_id = 3,
+setPrimary = false,
 ) => {
   // Optional: prevent duplicate extension for same employee
-  const dupCheck = await db.query(
+const dupCheck = await db.query(
     `SELECT id FROM employee_extensions WHERE employee_id = $1 AND extension_number = $2`,
-    [employee_id, extension_number],
-  );
-  if (dupCheck.rows.length > 0) {
-    throw new Error(`Extension ${extension_number} is already assigned to this employee`);
-  }
+[employee_id, extension_number],
+);
+if (dupCheck.rows.length > 0) {
+throw new Error(`Extension ${extension_number} is already assigned to this employee`);
+}
 
-  const query = `
+const query = `
     INSERT INTO employee_extensions (employee_id, extension_number, permanent_flag, company_id)
     VALUES ($1, $2, $3, $4)
     RETURNING id, employee_id, extension_number, permanent_flag, company_id
   `;
-  const result = await db.query(query, [
-    employee_id,
-    extension_number,
-    permanent_flag ?? false,
-    company_id ?? 1,
+const result = await db.query(query, [
+employee_id,
+extension_number,
+permanent_flag ?? false,
+company_id ?? 3,
   ]);
 
   // Sync primary extension on employees table only if requested or currently null
@@ -186,9 +186,9 @@ const addEmployeeExtension = async (
 
 // ADD MULTIPLE EXTENSIONS FOR AN EMPLOYEE AT ONCE
 const addMultipleEmployeeExtensions = async (
-  employee_id,
-  extensions = [],
-  company_id = 1,
+employee_id,
+extensions = [],
+  company_id = 3,
 ) => {
   const inserted = [];
 
@@ -207,16 +207,16 @@ const addMultipleEmployeeExtensions = async (
         ? Boolean(ext.is_primary)
         : i === 0;
 
-    if (!extNumber) continue;
+if (!extNumber) continue;
 
-    const row = await addEmployeeExtension(
-      employee_id,
-      extNumber,
-      permFlag,
-      ext.company_id ?? company_id ?? 1,
-      isPrimary,
-    );
-    inserted.push(row);
+const row = await addEmployeeExtension(
+employee_id,
+extNumber,
+permFlag,
+ext.company_id ?? company_id ?? 3,
+isPrimary,
+);
+inserted.push(row);
   }
 
   return inserted;
@@ -238,7 +238,7 @@ const getEmployeeExtensionById = async (employee_id) => {
 
 // GET ALL EMPLOYEE EXTENSIONS
 const getAllEmployeeExtensions = async (company_id) => {
-  const query = `
+const query = `
     SELECT ee.id, ee.employee_id, ee.extension_number, ee.permanent_flag, ee.company_id,
       json_build_object('id', e.id, 'username', e.username) AS employee
     FROM employee_extensions ee
@@ -246,16 +246,16 @@ const getAllEmployeeExtensions = async (company_id) => {
     WHERE ee.company_id = $1
     ORDER BY ee.id DESC
   `;
-  const result = await db.query(query, [company_id]);
-  return result.rows;
+const result = await db.query(query, [company_id]);
+return result.rows;
 };
 
 // UPDATE SPECIFIC EXTENSION BY EXTENSION ID
 const updateEmployeeExtension = async (id, fields) => {
-  const allowedFields = ["extension_number", "permanent_flag", "company_id"];
-  const setClauses = [];
-  const values = [];
-  let index = 1;
+const allowedFields = ["extension_number", "permanent_flag", "company_id"];
+const setClauses = [];
+const values = [];
+let index = 1;
 
 for (const key of allowedFields) {
 if (fields[key] !== undefined) {
@@ -319,6 +319,7 @@ await db.query(
 
 return deletedRow;
 };
+
 
 module.exports = {
   addEmployeeExtension,

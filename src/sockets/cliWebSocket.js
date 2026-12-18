@@ -108,125 +108,125 @@ const logger = require("../utils/logger");
 const cliClients = new Map();
 
 function parseExtensions(req) {
-  const queryString = req.url && req.url.includes("?") ? req.url.split("?")[1] : "";
-  const params = new URLSearchParams(queryString);
-  const companyId = params.get("company_id");
+const queryString = req.url && req.url.includes("?") ? req.url.split("?")[1] : "";
+const params = new URLSearchParams(queryString);
+const companyId = params.get("company_id");
 
-  const rawList = params.get("extensions") || params.get("extension") || "";
-  const extensions = Array.from(
-    new Set(
-      rawList
-        .split(",")
-        .map((ext) => ext.trim())
-        .filter(Boolean)
-    )
-  );
+const rawList = params.get("extensions") || params.get("extension") || "";
+const extensions = Array.from(
+new Set(
+rawList
+.split(",")
+.map((ext) => ext.trim())
+.filter(Boolean)
+)
+);
 
-  return { companyId: companyId ? String(companyId).trim() : null, extensions };
+return { companyId: companyId ? String(companyId).trim() : null, extensions };
 }
 
 function registerSocketForExtension(companyId, extension, ws) {
-  if (!cliClients.has(companyId)) {
-    cliClients.set(companyId, new Map());
-  }
-  const companyExtensions = cliClients.get(companyId);
+if (!cliClients.has(companyId)) {
+cliClients.set(companyId, new Map());
+}
+const companyExtensions = cliClients.get(companyId);
 
-  if (!companyExtensions.has(extension)) {
-    companyExtensions.set(extension, new Set());
-  }
-  companyExtensions.get(extension).add(ws);
+if (!companyExtensions.has(extension)) {
+companyExtensions.set(extension, new Set());
+}
+companyExtensions.get(extension).add(ws);
 }
 
 function unregisterSocket(companyId, extension, ws) {
-  const companyExtensions = cliClients.get(companyId);
-  if (!companyExtensions) return;
+const companyExtensions = cliClients.get(companyId);
+if (!companyExtensions) return;
 
-  const sockets = companyExtensions.get(extension);
-  if (sockets) {
-    sockets.delete(ws);
-    if (sockets.size === 0) {
-      companyExtensions.delete(extension);
-    }
-  }
+const sockets = companyExtensions.get(extension);
+if (sockets) {
+sockets.delete(ws);
+if (sockets.size === 0) {
+companyExtensions.delete(extension);
+}
+}
 
-  if (companyExtensions.size === 0) {
-    cliClients.delete(companyId);
-  }
+if (companyExtensions.size === 0) {
+cliClients.delete(companyId);
+}
 }
 
 function handleCLISocket(ws, req) {
-  const { companyId, extensions } = parseExtensions(req);
+const { companyId, extensions } = parseExtensions(req);
 
-  if (!companyId || extensions.length === 0) {
-    ws.close(1008, "company_id and extension(s) required");
-    return;
-  }
+if (!companyId || extensions.length === 0) {
+ws.close(1008, "company_id and extension(s) required");
+return;
+}
 
-  ws.companyId = companyId;
-  ws.extensions = extensions;
+ws.companyId = companyId;
+ws.extensions = extensions;
 
-  extensions.forEach((ext) => registerSocketForExtension(companyId, ext, ws));
+extensions.forEach((ext) => registerSocketForExtension(companyId, ext, ws));
 
-  logger.info("ws:cli-connected", {
-    socketId: ws.id,
-    companyId,
-    extensions,
-  });
+logger.info("ws:cli-connected", {
+socketId: ws.id,
+companyId,
+extensions,
+});
 
-  ws.on("close", () => {
-    extensions.forEach((ext) => unregisterSocket(companyId, ext, ws));
-    logger.info("ws:cli-disconnected", {
-      socketId: ws.id,
-      companyId,
-      extensions,
-    });
-  });
+ws.on("close", () => {
+extensions.forEach((ext) => unregisterSocket(companyId, ext, ws));
+logger.info("ws:cli-disconnected", {
+socketId: ws.id,
+companyId,
+extensions,
+});
+});
 
-  ws.on("error", (err) => {
-    logger.error("ws:cli-error", {
-      socketId: ws.id,
-      extensions,
-      error: err.message,
-    });
-  });
+ws.on("error", (err) => {
+logger.error("ws:cli-error", {
+socketId: ws.id,
+extensions,
+error: err.message,
+});
+});
 }
 
 function sendToExtension(companyId, extension, eventName, payload) {
-  const companyExtensions = cliClients.get(String(companyId));
-  if (!companyExtensions) return;
+const companyExtensions = cliClients.get(String(companyId));
+if (!companyExtensions) return;
 
-  const clients = companyExtensions.get(String(extension));
-  if (!clients) return;
+const clients = companyExtensions.get(String(extension));
+if (!clients) return;
 
-  const message = JSON.stringify({
-    event: eventName,
-    data: payload,
-  });
+const message = JSON.stringify({
+event: eventName,
+data: payload,
+});
 
-  clients.forEach((ws) => {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(message);
-    }
+clients.forEach((ws) => {
+if (ws.readyState === WebSocket.OPEN) {
+ws.send(message);
+}
   });
 
   logger.info("ws:event-sent", {
-    event: eventName,
-    companyId,
-    extension,
-    callId: payload.callId,
+event: eventName,
+companyId,
+extension,
+callId: payload.callId,
   });
 }
 
 function notifyCLIOpen(companyId, extension, payload) {
-  sendToExtension(companyId, extension, "CLI_OPEN", payload);
+sendToExtension(companyId, extension, "CLI_OPEN", payload);
 }
 
 function notifyCLICallEnded(companyId, extension, payload) {
-  sendToExtension(companyId, extension, "CLI_CALL_ENDED", payload);
+sendToExtension(companyId, extension, "CLI_CALL_ENDED", payload);
 }
 
 module.exports = {
-  handleCLISocket,
-  notifyCLIOpen,
-  notifyCLICallEnded,
+handleCLISocket,
+notifyCLIOpen,
+notifyCLICallEnded,
 };
