@@ -236,32 +236,34 @@ exports.receiveCallEvents = async (req, res) => {
       //   await CallEventModel.markCliTriggered(savedEvent.id);
       // }
 
-      // NEW CODE FOR MULTIPLE CLI 
-if (normalizedStatus === "In use" && savedEvent.cli_triggered === false) {
-  const effectiveCallId =
-    event.callId || `ext-${event.extension}-${event.callerId || "anon"}-${event.time || Date.now()}`;
+      // NEW CODE FOR MULTIPLE CLI
+      if (normalizedStatus === "In use" && savedEvent.cli_triggered === false) {
+        const effectiveCallId =
+          event.callId ||
+          `ext-${event.extension}-${event.callerId || "anon"}-${event.time || Date.now()}`;
 
-  notifyCLIOpen(companyId, event.extension, {
-    sessionKey: `${event.extension}:${effectiveCallId}`,
-    callId: effectiveCallId,
-    callerId: event.callerId,
-    extension: event.extension,
-    dialledNumber: event.dialledNumber,
-    status: "In use",
-  });
+        notifyCLIOpen(companyId, event.extension, {
+          sessionKey: `${event.extension}:${effectiveCallId}`,
+          callId: effectiveCallId,
+          callerId: event.callerId,
+          extension: event.extension,
+          dialledNumber: event.dialledNumber,
+          status: "In use",
+        });
 
-  await CallEventModel.markCliTriggered(savedEvent.id);
-} else if (normalizedStatus === "Idle") {
-  const effectiveCallId =
-    event.callId || `ext-${event.extension}-${event.callerId || "anon"}-${event.time || Date.now()}`;
+        await CallEventModel.markCliTriggered(savedEvent.id);
+      } else if (normalizedStatus === "Idle") {
+        const effectiveCallId =
+          event.callId ||
+          `ext-${event.extension}-${event.callerId || "anon"}-${event.time || Date.now()}`;
 
-  notifyCLICallEnded(companyId, event.extension, {
-    sessionKey: `${event.extension}:${effectiveCallId}`,
-    callId: effectiveCallId,
-    extension: event.extension,
-    status: "Idle",
-  });
-}
+        notifyCLICallEnded(companyId, event.extension, {
+          sessionKey: `${event.extension}:${effectiveCallId}`,
+          callId: effectiveCallId,
+          extension: event.extension,
+          status: "Idle",
+        });
+      }
     }
 
     res.status(200).json({
@@ -374,7 +376,6 @@ exports.deleteCallEvents = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
-
 
 // ---------------------------------------------------------
 // GET LIVE CALLS BY EXTENSION

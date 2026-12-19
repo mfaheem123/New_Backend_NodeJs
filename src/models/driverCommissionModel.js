@@ -137,7 +137,7 @@ class DriverCommission {
   // ---------------------------------------------------------
   // static async getDistinct(offset, limit, company_id) {
   //   const query = `
-  //   SELECT 
+  //   SELECT
   //     dc.driver_id,
   //     COUNT(dc.id) AS count,
   //     MAX(dc.last_modified) AS last_modified,
@@ -176,69 +176,63 @@ class DriverCommission {
   // }
 
   // ---------------------------------------------------------
-// GET DISTINCT DRIVER COMMISSIONS (WITH SEARCH FILTERS)
-// ---------------------------------------------------------
-static async getDistinct(offset, limit, company_id, filters = {}) {
-  const {
-    username,
-    name,
-    driver_type,
-    commission,
-    last_modified,
-  } = filters;
+  // GET DISTINCT DRIVER COMMISSIONS (WITH SEARCH FILTERS)
+  // ---------------------------------------------------------
+  static async getDistinct(offset, limit, company_id, filters = {}) {
+    const { username, name, driver_type, commission, last_modified } = filters;
 
-  const values = [limit, offset];
-  let idx = 3; // $1 = limit, $2 = offset
+    const values = [limit, offset];
+    let idx = 3; // $1 = limit, $2 = offset
 
-  const whereConditions = [];
-  const havingConditions = [];
+    const whereConditions = [];
+    const havingConditions = [];
 
-  if (company_id) {
-    whereConditions.push(`dc.company_id = $${idx++}`);
-    values.push(company_id);
-  }
+    if (company_id) {
+      whereConditions.push(`dc.company_id = $${idx++}`);
+      values.push(company_id);
+    }
 
-  // 1. USERNAME
-  if (username) {
-    whereConditions.push(`d.username ILIKE $${idx++}`);
-    values.push(`%${username}%`);
-  }
+    // 1. USERNAME
+    if (username) {
+      whereConditions.push(`d.username ILIKE $${idx++}`);
+      values.push(`%${username}%`);
+    }
 
-  // 2. NAME
-  if (name) {
-    whereConditions.push(`d.name ILIKE $${idx++}`);
-    values.push(`%${name}%`);
-  }
+    // 2. NAME
+    if (name) {
+      whereConditions.push(`d.name ILIKE $${idx++}`);
+      values.push(`%${name}%`);
+    }
 
-  // 3. TYPE (driver_type)
-  if (driver_type) {
-    whereConditions.push(`d.driver_type ILIKE $${idx++}`);
-    values.push(`%${driver_type}%`);
-  }
+    // 3. TYPE (driver_type)
+    if (driver_type) {
+      whereConditions.push(`d.driver_type ILIKE $${idx++}`);
+      values.push(`%${driver_type}%`);
+    }
 
-  // 4. COMMISSION (driver_commission)
-  if (commission !== undefined && commission !== "") {
-    whereConditions.push(`d.driver_commission::text ILIKE $${idx++}`);
-    values.push(`%${commission}%`);
-  }
+    // 4. COMMISSION (driver_commission)
+    if (commission !== undefined && commission !== "") {
+      whereConditions.push(`d.driver_commission::text ILIKE $${idx++}`);
+      values.push(`%${commission}%`);
+    }
 
-  // 5. LAST MODIFIED (MAX aggregate par HAVING clause)
-  if (last_modified) {
-    havingConditions.push(`MAX(dc.last_modified)::text ILIKE $${idx++}`);
-    values.push(`%${last_modified}%`);
-  }
+    // 5. LAST MODIFIED (MAX aggregate par HAVING clause)
+    if (last_modified) {
+      havingConditions.push(`MAX(dc.last_modified)::text ILIKE $${idx++}`);
+      values.push(`%${last_modified}%`);
+    }
 
-  const whereClause =
-    whereConditions.length > 0
-      ? `WHERE ${whereConditions.join(" AND ")}`
-      : "";
+    const whereClause =
+      whereConditions.length > 0
+        ? `WHERE ${whereConditions.join(" AND ")}`
+        : "";
 
-  const havingClause =
-    havingConditions.length > 0
-      ? `HAVING ${havingConditions.join(" AND ")}`
-      : "";
+    const havingClause =
+      havingConditions.length > 0
+        ? `HAVING ${havingConditions.join(" AND ")}`
+        : "";
 
-  const query = `
+    const query = `
     SELECT 
       dc.driver_id,
       COUNT(dc.id) AS count,
@@ -262,21 +256,21 @@ static async getDistinct(offset, limit, company_id, filters = {}) {
     LIMIT $1 OFFSET $2
   `;
 
-  const result = await db.query(query, values);
+    const result = await db.query(query, values);
 
-  return {
-    count: result.rows.map((r) => ({
-      driver_id: r.driver_id,
-      id: r.driver_id,
-      count: r.count,
-      last_modified: r.last_modified,
-    })),
-    driver_commissions: result.rows.map((r) => ({
-      driver_id: r.driver_id,
-      driver: r.driver,
-    })),
-  };
-}
+    return {
+      count: result.rows.map((r) => ({
+        driver_id: r.driver_id,
+        id: r.driver_id,
+        count: r.count,
+        last_modified: r.last_modified,
+      })),
+      driver_commissions: result.rows.map((r) => ({
+        driver_id: r.driver_id,
+        driver: r.driver,
+      })),
+    };
+  }
 
   // ---------------------------------------------------------
   // GET DRIVER COMMISSION BY DRIVER ID
@@ -413,7 +407,7 @@ static async getDistinct(offset, limit, company_id, filters = {}) {
   //   return commissionRes.rows[0];
   // }
 
-// ---------------------------------------------------------
+  // ---------------------------------------------------------
   // GET DRIVER COMMISSION BY ID (WITH LINE ITEM SEARCH FILTERS)
   // ---------------------------------------------------------
   static async getById(id, filters = {}) {

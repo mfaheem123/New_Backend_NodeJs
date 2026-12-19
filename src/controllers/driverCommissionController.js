@@ -63,12 +63,12 @@ exports.getDistinct = async (req, res) => {
     const offset = parseInt(req.query.offset) || 0;
     const limit = parseInt(req.query.limit) || 100;
     const {
-    company_id,
-    username,
-    name,
-    driver_type,
-    commission,
-    last_modified,
+      company_id,
+      username,
+      name,
+      driver_type,
+      commission,
+      last_modified,
     } = req.query;
 
     const result = await DriverCommission.getDistinct(

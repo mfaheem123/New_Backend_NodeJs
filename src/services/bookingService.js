@@ -40,9 +40,9 @@
 
 //   // 1. Pehle Check karein ke Mobile ya Email se koi customer exist karta hai ya nahi
 //   const checkQuery = `
-//     SELECT id FROM public.customers 
+//     SELECT id FROM public.customers
 //     WHERE company_id = $1 AND (
-//       (mobile IS NOT NULL AND mobile = $2) OR 
+//       (mobile IS NOT NULL AND mobile = $2) OR
 //       (email IS NOT NULL AND email = $3)
 //     )
 //     LIMIT 1;
@@ -58,7 +58,7 @@
 //     const existingId = existing.rows[0].id;
 //     const updateQuery = `
 //       UPDATE public.customers
-//       SET 
+//       SET
 //         name = COALESCE($1, name),
 //         email = COALESCE($2, email),
 //         mobile = COALESCE($3, mobile),
@@ -249,10 +249,10 @@
 
 //     // 1. Fetch and lock the document number row for this company & subsidiary
 //     const selectQuery = `
-//       SELECT prefix, end_number, increment_value 
-//       FROM public.document_numbers 
-//       WHERE company_id = $1 
-//         AND subsidiary_id = $2 
+//       SELECT prefix, end_number, increment_value
+//       FROM public.document_numbers
+//       WHERE company_id = $1
+//         AND subsidiary_id = $2
 //         AND document_table = 'booking'
 //       FOR UPDATE;
 //     `;
@@ -272,10 +272,10 @@
 
 //     // 2. Update end_number to the next value in document_numbers table
 //     const updateQuery = `
-//       UPDATE public.document_numbers 
+//       UPDATE public.document_numbers
 //       SET end_number = $1, updated_at = NOW()
-//       WHERE company_id = $2 
-//         AND subsidiary_id = $3 
+//       WHERE company_id = $2
+//         AND subsidiary_id = $3
 //         AND document_table = 'booking';
 //     `;
 
@@ -2299,8 +2299,7 @@
 //   updateMultiBookingsService,
 // };
 
-
-//CODE WITHOUT AS DIRECTED 
+//CODE WITHOUT AS DIRECTED
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

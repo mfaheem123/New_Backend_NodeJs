@@ -27,7 +27,7 @@ async function getNotifications(req, res) {
     const { limit = 10 } = req.query;
     const result = await notificationModel.getNotificationsByCompany(
       companyId,
-      limit
+      limit,
     );
 
     return res.status(200).json({

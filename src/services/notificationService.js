@@ -683,7 +683,7 @@
 //       `
 //       SELECT web_device_id
 //       FROM employees
-//       WHERE role_id = 1 
+//       WHERE role_id = 1
 //       AND company_id = $1
 //       AND web_device_id IS NOT NULL
 //       AND web_device_id != ''
@@ -853,7 +853,7 @@
 //       `
 //       SELECT web_device_id
 //       FROM employees
-//       WHERE role_id = 1 
+//       WHERE role_id = 1
 //       AND company_id = $1
 //       AND web_device_id IS NOT NULL
 //       AND web_device_id != ''
@@ -948,7 +948,7 @@
 //       `
 //       SELECT web_device_id
 //       FROM employees
-//       WHERE role_id = 1 
+//       WHERE role_id = 1
 //       AND company_id = $1
 //       AND web_device_id IS NOT NULL
 //       AND web_device_id != ''
@@ -1865,7 +1865,6 @@
 //   sendBookingUpdateNotification,
 //   sendPaymentDoneNotification,
 // };
-
 
 const admin = require("../config/firebase");
 const pool = require("../db");

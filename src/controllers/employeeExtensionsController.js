@@ -148,7 +148,6 @@
 //   },
 // };
 
-
 // =========================================================
 // NEW CODE FOR EMPLOYEE EXTENSIONS CONTROLLER WITH MULIPLE EXTENSIONS FOR SINGLE EMPLOYEE
 // =========================================================
@@ -192,7 +191,11 @@ module.exports = {
     try {
       const { employee_id, extensions, company_id } = req.body;
 
-      if (!employee_id || !Array.isArray(extensions) || extensions.length === 0) {
+      if (
+        !employee_id ||
+        !Array.isArray(extensions) ||
+        extensions.length === 0
+      ) {
         return res.status(400).json({
           status: false,
           message: "employee_id and non-empty extensions array are required",
@@ -243,7 +246,10 @@ module.exports = {
   update: async (req, res) => {
     try {
       const { id } = req.params;
-      const updated = await EmployeeExtModel.updateEmployeeExtension(id, req.body);
+      const updated = await EmployeeExtModel.updateEmployeeExtension(
+        id,
+        req.body,
+      );
 
       if (!updated) {
         return res.status(400).json({

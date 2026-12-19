@@ -133,11 +133,13 @@ exports.createInvoicePayment = async (req, res) => {
     if (!effectiveCompanyId || Number.isNaN(effectiveCompanyId)) {
       return res.status(400).json({
         status: false,
-        message: "Valid company_id is required to resolve Stripe configuration.",
+        message:
+          "Valid company_id is required to resolve Stripe configuration.",
       });
     }
 
-    const config = await CompanyConfig.getStripeConfigByCompanyId(effectiveCompanyId);
+    const config =
+      await CompanyConfig.getStripeConfigByCompanyId(effectiveCompanyId);
     if (!config || !config.stripe_secret_key) {
       return res.status(404).json({
         status: false,
@@ -182,7 +184,8 @@ exports.createInvoicePayment = async (req, res) => {
       managed_payments: { enabled: false },
       allowed_payment_method_types: ["card"],
       customer: stripeCustomerId || undefined,
-      customer_email: !stripeCustomerId && contactEmail ? contactEmail : undefined,
+      customer_email:
+        !stripeCustomerId && contactEmail ? contactEmail : undefined,
       line_items: [
         {
           price_data: {
@@ -227,7 +230,8 @@ exports.createInvoicePayment = async (req, res) => {
     console.error("Stripe createInvoicePayment error:", error);
     return res.status(500).json({
       status: false,
-      message: error.message || "Failed to create Stripe invoice payment session.",
+      message:
+        error.message || "Failed to create Stripe invoice payment session.",
     });
   }
 };
@@ -263,9 +267,16 @@ exports.handleInvoiceStripeWebhook = async (req, res) => {
 
     let event;
     try {
-      event = stripe.webhooks.constructEvent(req.body, signature, webhookSecret);
+      event = stripe.webhooks.constructEvent(
+        req.body,
+        signature,
+        webhookSecret,
+      );
     } catch (err) {
-      console.error("Invoice webhook signature verification failed:", err.message);
+      console.error(
+        "Invoice webhook signature verification failed:",
+        err.message,
+      );
       return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 

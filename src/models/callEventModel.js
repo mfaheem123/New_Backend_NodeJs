@@ -495,5 +495,5 @@ module.exports = {
   deleteEventsByToken,
   getCompanyIdByCallEvent,
   getCallLogsByStatus,
-  getLiveCallsByExtension
+  getLiveCallsByExtension,
 };

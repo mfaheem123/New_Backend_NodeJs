@@ -68,18 +68,13 @@ exports.getDistinct = async (req, res) => {
       last_modified,
     } = req.query;
 
-    const result = await DriverRent.getDistinct(
-      offset,
-      limit,
-      company_id,
-      {
-        username,
-        name,
-        driver_type,
-        driver_rent: driver_rent ?? pda_rent,
-        last_modified,
-      },
-    );
+    const result = await DriverRent.getDistinct(offset, limit, company_id, {
+      username,
+      name,
+      driver_type,
+      driver_rent: driver_rent ?? pda_rent,
+      last_modified,
+    });
 
     return res.json({
       status: true,
