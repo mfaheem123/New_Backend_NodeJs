@@ -622,3 +622,32 @@ exports.update = async (id, payload) => {
     throw err;
   }
 };
+
+exports.markInvoiceAsPaid = async ({
+  invoiceId,
+  companyId,
+  stripeCustomerId,
+  stripePaymentId,
+}) => {
+  const query = `
+    UPDATE customer_invoices
+    SET
+      stripe_customer_id = COALESCE($1, stripe_customer_id),
+      stripe_payment_id  = $2,
+      status             = 'stripe paid',
+      updated_at         = NOW()
+    WHERE id = $3
+      AND ($4::int IS NULL OR company_id = $4)
+      AND COALESCE(stripe_payment_id, '') <> $2
+    RETURNING *
+  `;
+
+  const { rows } = await pool.query(query, [
+    stripeCustomerId || null,
+    stripePaymentId,
+    Number(invoiceId),
+    companyId ? Number(companyId) : null,
+  ]);
+
+  return rows[0] || null;
+};

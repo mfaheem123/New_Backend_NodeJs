@@ -541,7 +541,7 @@ exports.getAccountsBySubsidiary = async (subsidiary_id, company_id) => {
     LEFT JOIN departments d ON a.id = d.account_id
     LEFT JOIN order_numbers o ON a.id = o.account_id
     LEFT JOIN subsidiaries s ON a.subsidiary_id = s.id
-    WHERE a.subsidiary_id = $1 AND a.company_id = $2
+    WHERE a.subsidiary_id = $1 AND a.company_id = $2 AND a.closed = false
     GROUP BY a.id, s.id
     ORDER BY a.id ASC;
   `;

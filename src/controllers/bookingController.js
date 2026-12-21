@@ -421,7 +421,7 @@ exports.getBookingByTabs = async (req, res) => {
     const tabId = parseInt(req.params.id);
     const jobDue =
       Number.isInteger(parseInt(req.query.job_due)) &&
-      parseInt(req.query.job_due) > 0
+        parseInt(req.query.job_due) > 0
         ? parseInt(req.query.job_due)
         : null;
 
@@ -1078,45 +1078,45 @@ exports.updateBookingStatus = async (req, res) => {
 // ---------------------------------------------------------
 exports.updateBookingFares = async (req, res) => {
   try {
-    const bookingId = parseInt(req.params.id);
-    const {
-      fares,
-      parking_charges,
-      waiting_charges,
-      extra_drop_charges,
-      total_charges,
-    } = req.body;
+const bookingId = parseInt(req.params.id);
+const {
+fares,
+parking_charges,
+waiting_charges,
+extra_drop_charges,
+total_charges,
+} = req.body;
 
-    if (!fares) {
-      return res.status(400).json({
-        status: false,
-        message: "fares is required",
-      });
-    }
+if (!fares) {
+return res.status(400).json({
+status: false,
+message: "fares is required",
+});
+}
 
-    const booking = await findBookingById(bookingId);
+const booking = await findBookingById(bookingId);
 
-    if (booking.rowCount === 0) {
-      return res.status(404).json({
-        status: false,
-        message: "Booking not found",
-      });
-    }
+if (booking.rowCount === 0) {
+return res.status(404).json({
+status: false,
+message: "Booking not found",
+});
+}
 
-    await updateBookingFares(
-      bookingId,
-      fares,
-      parking_charges,
-      waiting_charges,
-      extra_drop_charges,
-      total_charges,
-    );
+await updateBookingFares(
+bookingId,
+fares,
+parking_charges,
+waiting_charges,
+extra_drop_charges,
+total_charges,
+);
 
-    return res.status(200).json({
-      status: true,
-      message: "Booking Fares updated successfully",
-      fares: fares,
-    });
+return res.status(200).json({
+status: true,
+message: "Booking Fares updated successfully",
+fares: fares,
+});
   } catch (error) {
     console.error("Update Booking Fares Error:", error);
     return res.status(500).json({
@@ -2141,17 +2141,17 @@ exports.completeBoookingByController = async (req, res) => {
       });
     }
 
-    await completeBoookingByController(bookingId, driver_id);
+await completeBoookingByController(bookingId, driver_id);
 
-    return res.status(200).json({
-      status: true,
-      message: "Booking Completed successfully",
-    });
-  } catch (error) {
-    console.error("Error While Booking Completed:", error);
-    return res.status(500).json({
-      status: false,
-      message: "Internal Server Error",
+return res.status(200).json({
+status: true,
+message: "Booking Completed successfully",
+});
+} catch (error) {
+console.error("Error While Booking Completed:", error);
+return res.status(500).json({
+status: false,
+message: "Internal Server Error",
     });
   }
 };
@@ -2161,26 +2161,26 @@ exports.completeBoookingByController = async (req, res) => {
 // ---------------------------------------------------------
 exports.updateDashboardBookingFares = async (req, res) => {
   try {
-    const bookingId = parseInt(req.params.id);
-    const { total_charges } = req.body;
-    console.log(
-      "🚀 INCOMING UPDATE BOOKING CHARGES BODY:",
-      JSON.stringify(req.body, null, 2),
-    );
-    if (!total_charges) {
-      return res.status(400).json({
-        status: false,
-        message: "Fare Required",
-      });
-    }
+const bookingId = parseInt(req.params.id);
+const { total_charges } = req.body;
+console.log(
+"🚀 INCOMING UPDATE BOOKING CHARGES BODY:",
+JSON.stringify(req.body, null, 2),
+);
+if (!total_charges) {
+return res.status(400).json({
+status: false,
+message: "Fare Required",
+});
+}
 
-    const booking = await findBookingById(bookingId);
+const booking = await findBookingById(bookingId);
 
-    if (booking.rowCount === 0) {
-      return res.status(404).json({
-        status: false,
-        message: "Booking not found",
-      });
+if (booking.rowCount === 0) {
+return res.status(404).json({
+status: false,
+message: "Booking not found",
+});
     }
 
     await updateDashboardBookingFares(bookingId, total_charges);
