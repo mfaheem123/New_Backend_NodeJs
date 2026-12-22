@@ -1,5 +1,8 @@
 const notificationModel = require("../models/notificationModel");
 
+//---------------------------------------------------------
+// RESOLVE COMPANY ID FROM REQUEST
+//---------------------------------------------------------
 function resolveCompanyId(req) {
   const rawCompanyId =
     req.user?.company_id ??
@@ -11,9 +14,9 @@ function resolveCompanyId(req) {
   return Number.isInteger(companyId) && companyId > 0 ? companyId : null;
 }
 
-/**
- * GET /api/notifications?limit=10
- */
+//---------------------------------------------------------
+// GET ALL NOTIFICATIONS BY COMPANY ID
+//---------------------------------------------------------
 async function getNotifications(req, res) {
   try {
     const companyId = resolveCompanyId(req);
@@ -44,10 +47,9 @@ async function getNotifications(req, res) {
   }
 }
 
-/**
- * POST /api/notification/read
- * Optional body: { "ids": [4041, 4040] } -> omit or empty for "mark all read"
- */
+//---------------------------------------------------------
+// MARK NOTIFICATIONS AS READ
+//---------------------------------------------------------
 async function markAsRead(req, res) {
   try {
     const companyId = resolveCompanyId(req);

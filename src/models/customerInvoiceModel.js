@@ -500,9 +500,9 @@ exports.getById = async (id, filters = {}) => {
     values,
   );
 
-  invoice.customer_invoice_lineitems = lineItemsResult.rows;
+invoice.customer_invoice_lineitems = lineItemsResult.rows;
 
-  return invoice;
+return invoice;
 };
 
 // ---------------------------------------------------------
@@ -624,12 +624,12 @@ exports.update = async (id, payload) => {
 };
 
 exports.markInvoiceAsPaid = async ({
-  invoiceId,
-  companyId,
-  stripeCustomerId,
-  stripePaymentId,
+invoiceId,
+companyId,
+stripeCustomerId,
+stripePaymentId,
 }) => {
-  const query = `
+const query = `
     UPDATE customer_invoices
     SET
       stripe_customer_id = COALESCE($1, stripe_customer_id),
@@ -642,12 +642,12 @@ exports.markInvoiceAsPaid = async ({
     RETURNING *
   `;
 
-  const { rows } = await pool.query(query, [
-    stripeCustomerId || null,
-    stripePaymentId,
-    Number(invoiceId),
-    companyId ? Number(companyId) : null,
-  ]);
+const { rows } = await pool.query(query, [
+stripeCustomerId || null,
+stripePaymentId,
+Number(invoiceId),
+companyId ? Number(companyId) : null,
+]);
 
-  return rows[0] || null;
+return rows[0] || null;
 };

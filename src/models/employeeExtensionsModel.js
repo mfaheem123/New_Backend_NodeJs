@@ -233,13 +233,13 @@ const getEmployeeExtensionById = async (employee_id) => {
     WHERE ee.employee_id = $1
     ORDER BY ee.id ASC
   `;
-  const result = await db.query(query, [employee_id]);
-  return result.rows;
+const result = await db.query(query, [employee_id]);
+return result.rows;
 };
 
 // GET ALL EMPLOYEE EXTENSIONS
 const getAllEmployeeExtensions = async (company_id) => {
-  const query = `
+const query = `
     SELECT ee.id, ee.employee_id, ee.extension_number, ee.permanent_flag, ee.company_id,
       json_build_object('id', e.id, 'username', e.username) AS employee
     FROM employee_extensions ee
@@ -247,34 +247,34 @@ const getAllEmployeeExtensions = async (company_id) => {
     WHERE ee.company_id = $1
     ORDER BY ee.id DESC
   `;
-  const result = await db.query(query, [company_id]);
-  return result.rows;
+const result = await db.query(query, [company_id]);
+return result.rows;
 };
 
 // UPDATE SPECIFIC EXTENSION BY EXTENSION ID
 const updateEmployeeExtension = async (id, fields) => {
-  const allowedFields = ["extension_number", "permanent_flag", "company_id"];
-  const setClauses = [];
-  const values = [];
-  let index = 1;
+const allowedFields = ["extension_number", "permanent_flag", "company_id"];
+const setClauses = [];
+const values = [];
+let index = 1;
 
   for (const key of allowedFields) {
-    if (fields[key] !== undefined) {
-      setClauses.push(`${key} = $${index}`);
-      values.push(fields[key]);
-      index++;
-    }
+if (fields[key] !== undefined) {
+setClauses.push(`${key} = $${index}`);
+values.push(fields[key]);
+index++;
+}
   }
 
-  if (setClauses.length === 0) return null;
+if (setClauses.length === 0) return null;
 
-  const query = `
+const query = `
     UPDATE employee_extensions
     SET ${setClauses.join(", ")}
     WHERE id = $${index}
     RETURNING *
   `;
-  values.push(id);
+values.push(id);
 
   const result = await db.query(query, values);
   const updatedRow = result.rows[0];

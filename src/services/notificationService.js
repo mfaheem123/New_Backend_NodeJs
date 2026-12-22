@@ -1870,10 +1870,10 @@ const admin = require("../config/firebase");
 const pool = require("../db");
 const { createNotification } = require("../models/notificationModel");
 
-/**
- * Helper: Bell icon history ke liye notification DB mein safe tarike se save kare
- */
-async function saveDashboardNotification(payload) {
+// ---------------------------------------------------------
+ // SAVE DASHBOARD NOTIFICATION TO DB FOR BELL ICON
+// ---------------------------------------------------------
+ async function saveDashboardNotification(payload) {
   try {
     if (!payload?.companyId) {
       console.log("⚠️ Skipped DB notification: missing companyId");
@@ -1890,49 +1890,49 @@ async function saveDashboardNotification(payload) {
 // SAFE SEND FCM NOTIFICATION
 // ---------------------------------------------------------
 async function safeSendNotification(
-  message,
-  { driverId = null, customerId = null } = {},
+message,
+{ driverId = null, customerId = null } = {},
 ) {
   try {
-    return await admin.messaging().send(message);
+return await admin.messaging().send(message);
   } catch (error) {
-    console.error("❌ FCM Error:", error.code);
+console.error("❌ FCM Error:", error.code);
 
     // Driver invalid token
-    if (
-      driverId &&
-      error.code === "messaging/registration-token-not-registered"
-    ) {
-      await pool.query(
-        `UPDATE drivers
-         SET fcm_token = NULL
-         WHERE id = $1`,
-        [driverId],
-      );
+if (
+driverId &&
+error.code === "messaging/registration-token-not-registered"
+) {
+await pool.query(
+`UPDATE drivers
+SET fcm_token = NULL
+WHERE id = $1`,
+[driverId],
+);
 
-      console.log(`⚠️ Invalid driver token removed. Driver ID: ${driverId}`);
-    }
+console.log(`⚠️ Invalid driver token removed. Driver ID: ${driverId}`);
+}
 
     // Customer invalid token
-    if (
-      customerId &&
-      error.code === "messaging/registration-token-not-registered"
-    ) {
-      await pool.query(
-        `UPDATE customers
-         SET fcm_token = NULL
-         WHERE id = $1`,
-        [customerId],
-      );
+if (
+customerId &&
+error.code === "messaging/registration-token-not-registered"
+) {
+await pool.query(
+`UPDATE customers
+SET fcm_token = NULL
+WHERE id = $1`,
+[customerId],
+);
 
-      console.log(
-        `⚠️ Invalid customer token removed. Customer ID: ${customerId}`,
-      );
-    }
+console.log(
+`⚠️ Invalid customer token removed. Customer ID: ${customerId}`,
+);
+}
 
     // Error ko throw nahi karna
-    return null;
-  }
+return null;
+}
 }
 
 // ---------------------------------------------------------
@@ -3347,8 +3347,8 @@ async function sendNoShowBookingNotification(driverId, bookingId, messages) {
 
   const booking = bookingRes.rows[0];
   if (!booking) {
-    console.log("⚠️ Booking not found for No Show notification:", bookingId);
-    return;
+console.log("⚠️ Booking not found for No Show notification:", bookingId);
+return;
   }
 
   if (
@@ -3369,17 +3369,17 @@ async function sendNoShowBookingNotification(driverId, bookingId, messages) {
       return;
     }
 
-    const customerMessage = {
-      token: cusFcmToken,
-      notification: {
-        title: "No Show Update",
-        body: "Your Booking Has Been Marked As No Show.",
+const customerMessage = {
+token: cusFcmToken,
+notification: {
+title: "No Show Update",
+body: "Your Booking Has Been Marked As No Show.",
       },
       data: {
-        driver_id: String(driverId || ""),
-        booking_id: String(bookingId),
-        type: "NO_SHOW_UPDATE",
-        message: messages,
+driver_id: String(driverId || ""),
+booking_id: String(bookingId),
+type: "NO_SHOW_UPDATE",
+message: messages,
       },
     };
 

@@ -1,8 +1,8 @@
 const pool = require("../db");
 
-/**
- * Create a notification for a specific company
- */
+//---------------------------------------------------------
+// SAVE NOTIFICATION TO DB
+//--------------------------------------------------------- 
 async function createNotification({
   companyId,
   employeeId = null,
@@ -51,10 +51,10 @@ async function createNotification({
   return rows[0];
 }
 
-/**
- * Fetch latest notifications + unread count for a company
- */
-async function getNotificationsByCompany(companyId, limit = 10) {
+//---------------------------------------------------------
+// GET ALL NOTIFICATIONS BY COMPANY ID
+//---------------------------------------------------------
+async function getNotificationsByCompany(companyId, limit = 15) {
   const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 100);
 
   const listQuery = `
@@ -91,10 +91,9 @@ async function getNotificationsByCompany(companyId, limit = 10) {
   };
 }
 
-/**
- * Mark notifications as read for a company
- * Agar ids array diya gaya ho to sirf unko read karega, warna company ke sab unread ko
- */
+//---------------------------------------------------------
+// MARK NOTIFICATIONS AS READ
+//---------------------------------------------------------
 async function markNotificationsAsRead(companyId, ids = null) {
   if (Array.isArray(ids) && ids.length > 0) {
     const numericIds = ids
