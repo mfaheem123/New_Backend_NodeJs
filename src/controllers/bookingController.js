@@ -288,7 +288,7 @@ async function updateViaPointTimestamp({
   viaIndex,
   field, // "arrived" | "passenger_on_board"
   timestamp,
-  pool, // aapka pg pool/client query wrapper
+  dbQuery, // aapka pg pool/client query wrapper
 }) {
   if (!rawViapoints) return { updated: false, reason: "NO_VIAPOINTS" };
 
@@ -339,7 +339,7 @@ async function updateViaPointTimestamp({
 
   const updatedJsonString = JSON.stringify(viaList);
 
-  await pool(
+  await dbQuery(
     `UPDATE bookings SET viapoints = $1 WHERE id = $2`,
     [updatedJsonString, bookingId],
   );
@@ -351,6 +351,31 @@ async function updateViaPointTimestamp({
     timestamp: finalTimestamp,
     viapoints: viaList,
   };
+}
+
+// Helper: Booking Audit Log
+async function logBookingAudit({
+  req,
+  bookingData,
+  bookingId,
+  driverId,
+  activityMessage,
+}) {
+  if (!activityMessage) return;
+  try {
+    await AuditModel.createAuditLog({
+      type: "booking",
+      operation: "activity",
+      previous: [],
+      next: [activityMessage],
+      employee_id: req.user?.id || bookingData.employee_id || null,
+      booking_id: bookingId,
+      driver_id: driverId || null,
+      company_id: bookingData.company_id || 1,
+    });
+  } catch (auditErr) {
+    console.error("❌ Audit Log Error on Status Update:", auditErr);
+  }
 }
 
 // ---------------------------------------------------------
@@ -1160,27 +1185,28 @@ exports.updateBookingStatus = async (req, res) => {
 // ---------------------------------------------------------
 // exports.updateBookingStatus = async (req, res) => {
 //   try {
-//     const bookingId = parseInt(req.params.id);
-//     const {
-//   booking_status_id,
-//   driver_web_complete,
-//   via_index,
-//   via_timestamp,
-//   update_via_only,
-// } = req.body;
-//     console.log(
-//       "🚀 INCOMING UPDATE BOOKING STATUS BODY:",
-//       JSON.stringify(req.body, null, 2),
-//     );
+//const bookingId = parseInt(req.params.id, 10);
+//const {
+//booking_status_id,
+//driver_web_complete,
+//via_index,
+//via_timestamp,
+//update_via_only,
+//} = req.body;
+
+//console.log(
+//"🚀 INCOMING UPDATE BOOKING STATUS BODY:",
+//JSON.stringify(req.body, null, 2),
+//);
 
 //     if (Number.isNaN(bookingId)) {
 //       return res.status(400).json({
-//         status: false,
+//status: false,
 //         message: "Invalid booking id",
 //       });
 //     }
 
-//     if (!booking_status_id) {
+//if (!booking_status_id) {
 //       return res.status(400).json({
 //         status: false,
 //         message: "booking_status_id is required",
@@ -1188,28 +1214,28 @@ exports.updateBookingStatus = async (req, res) => {
 //     }
 
 //     const booking = await findBookingById(bookingId);
-//     console.log("Booking Details: ", booking.rows[0]);
-//     if (booking.rowCount === 0) {
-//       return res.status(404).json({
-//         status: false,
+//console.log("Booking Details: ", booking.rows[0]);
+//if (booking.rowCount === 0) {
+//return res.status(404).json({
+//status: false,
 //         message: "Booking not found",
 //       });
 //     }
 
-//     const bookingData = booking.rows[0];
+//const bookingData = booking.rows[0];
 //     const driverId = bookingData.driver_id;
 //     const customerId = bookingData.customer_id;
-//     const booking_source = bookingData.booking_source;
-//     console.log("Booking Source: ", booking_source);
+//const booking_source = bookingData.booking_source;
+//console.log("Booking Source: ", booking_source);
 
+//const hasViaPoints =
+//typeof bookingData.viapoints === "string" &&
+//bookingData.viapoints.trim() !== "" &&
+//bookingData.viapoints.trim() !== "[]";
 
-//     const hasViaPoints =
-//   typeof bookingData.viapoints === "string" &&
-//   bookingData.viapoints.trim() !== "" &&
-//   bookingData.viapoints.trim() !== "[]";
+//     const dbQuery = (text, params) => pool.query(text, params);
 
-
-// // =========================================================
+//     // =========================================================
 //     // VIA-ONLY ARRIVED (6) YA POB (9) UPDATE
 //     // =========================================================
 //     if (
@@ -1242,7 +1268,7 @@ exports.updateBookingStatus = async (req, res) => {
 //         viaIndex: parsedIndex,
 //         field,
 //         timestamp: via_timestamp,
-//         pool,
+//         dbQuery,
 //       });
 
 //       if (!result.updated) {
@@ -1251,6 +1277,20 @@ exports.updateBookingStatus = async (req, res) => {
 //           message: `Could not update via ${field}: ${result.reason}`,
 //         });
 //       }
+
+//       const viaLabel = `via #${result.viaIndex + 1} (index ${result.viaIndex})`;
+//       const viaActivity =
+//         field === "arrived"
+//           ? `driver arrived at ${viaLabel} at ${result.timestamp}`
+//           : `driver pob at ${viaLabel} at ${result.timestamp}`;
+
+//       await logBookingAudit({
+//         req,
+//         bookingData,
+//         bookingId,
+//         driverId,
+//         activityMessage: viaActivity,
+//       });
 
 //       // Optional: socket notify if needed without changing booking_status_id
 //       // try {
@@ -1268,6 +1308,9 @@ exports.updateBookingStatus = async (req, res) => {
 //       });
 //     }
 
+//     let viaArrivedResult = null;
+//     let viaPobResult = null;
+
 //     // 1. ARRIVED (Status 6) — 2 Hours Future Check
 //     if (booking_status_id == 6) {
 //       const pickupDate = bookingData.pickup_date;
@@ -1275,15 +1318,11 @@ exports.updateBookingStatus = async (req, res) => {
 
 //       const now = new Date();
 
-//       // Parse booking date
 //       const [bookingYear, bookingMonth, bookingDay] = pickupDate
 //         .split("-")
 //         .map(Number);
-
-//       // Parse booking time
 //       const [hours, minutes, seconds = 0] = pickupTime.split(":").map(Number);
 
-//       // Actual pickup date & time
 //       const pickupDateTime = new Date(
 //         bookingYear,
 //         bookingMonth - 1,
@@ -1293,7 +1332,6 @@ exports.updateBookingStatus = async (req, res) => {
 //         seconds,
 //       );
 
-//       // Difference in hours
 //       const diffHours =
 //         (pickupDateTime.getTime() - now.getTime()) / (1000 * 60 * 60);
 
@@ -1301,7 +1339,6 @@ exports.updateBookingStatus = async (req, res) => {
 //       console.log("Pickup Time:", pickupDateTime);
 //       console.log("Hours Remaining:", diffHours);
 
-//       // More than 2 hours remaining
 //       if (bookingData.future == true && diffHours > 2) {
 //         return res.status(400).json({
 //           status: false,
@@ -1310,32 +1347,27 @@ exports.updateBookingStatus = async (req, res) => {
 //         });
 //       }
 
-//       //Update Last Booking Status in Driver Table
 //       await Driver.updateDriverLastBooking(driverId, bookingId);
-
-//       // Update Booking on Route Status
 //       await updateBookingonRoute(bookingId, false, false, true, false);
+
 //       if (hasViaPoints) {
 //         const parsedIndex =
 //           via_index !== undefined && via_index !== null && via_index !== ""
 //             ? Number(via_index)
 //             : undefined;
-//         await updateViaPointTimestamp({
+//         viaArrivedResult = await updateViaPointTimestamp({
 //           bookingId,
 //           rawViapoints: bookingData.viapoints,
 //           viaIndex: Number.isNaN(parsedIndex) ? undefined : parsedIndex,
 //           field: "arrived",
 //           timestamp: via_timestamp,
-//           pool,
+//           dbQuery,
 //         });
 //       }
 //     }
 
-    
-
 //     // 2. RIDE ACCEPTED (Status 15)
 //     if (booking_status_id == 15) {
-//       // Agar FOB booking nahi hai toh last booking update karein
 //       if (!bookingData.fob) {
 //         await Driver.updateDriverLastBooking(driverId, bookingId);
 //       }
@@ -1354,7 +1386,6 @@ exports.updateBookingStatus = async (req, res) => {
 //     if (booking_status_id == 11) {
 //       await updateBookingonRoute(bookingId, false, true, true, true);
 
-//       // Check karein ke next accepted FOB booking hai ya nahi (fob flag true hi rahega)
 //       const nextFob = await checkDriverFobBooking(driverId);
 //       console.log("FOB CHECK: ", nextFob);
 
@@ -1371,31 +1402,31 @@ exports.updateBookingStatus = async (req, res) => {
 
 //     // 5. NO SHOW (Status 7)
 //     if (booking_status_id == 7) {
-//       let message = "This Booking has been marked as No Show.";
-//       // Send No Show Notification to Driver
+//       const message = "This Booking has been marked as No Show.";
 //       await sendNoShowBookingNotification(driverId, bookingId, message);
 //     }
 
-//     //6. PASSENGER ON BOARD (Status 9)
+//     // 6. PASSENGER ON BOARD (Status 9)
 //     if (booking_status_id == 9) {
 //       await updateBookingonRoute(bookingId, false, false, true, true);
+
 //       if (hasViaPoints) {
 //         const parsedIndex =
 //           via_index !== undefined && via_index !== null && via_index !== ""
 //             ? Number(via_index)
 //             : undefined;
-//         await updateViaPointTimestamp({
+//         viaPobResult = await updateViaPointTimestamp({
 //           bookingId,
 //           rawViapoints: bookingData.viapoints,
 //           viaIndex: Number.isNaN(parsedIndex) ? undefined : parsedIndex,
 //           field: "passenger_on_board",
 //           timestamp: via_timestamp,
-//           pool,
+//           dbQuery,
 //         });
 //       }
 //     }
 
-//     // 7. PEHLE BOOKING STATUS DB MEIN UPDATE KAREIN (Taake syncDriverState ko fresh status mile)
+//     // 7. PEHLE BOOKING STATUS DB MEIN UPDATE KAREIN
 //     await updateBookingStatus(bookingId, booking_status_id);
 
 //     // 8. SIN BIN CHECK FOR REJECT (5) & MISSED (4)
@@ -1405,24 +1436,24 @@ exports.updateBookingStatus = async (req, res) => {
 //         driverId,
 //         "REJECT",
 //       );
-//     } else if (booking_status_id == 4) {
-//       await SinbinService.checkAndApplySinbin(
-//         bookingData.company_id,
-//         driverId,
-//         "MISSED",
+//} else if (booking_status_id == 4) {
+//await SinbinService.checkAndApplySinbin(
+//bookingData.company_id,
+//driverId,
+//"MISSED",
 //       );
 //     }
 
-//     // 9. CENTRALIZED STATE SYNC (Available / Busy / FOB / Future / SinBin sab handle karega)
-//     if (driverId) {
-//       await syncDriverState(driverId);
-//     }
+//// 9. CENTRALIZED STATE SYNC
+//if (driverId) {
+//await syncDriverState(driverId);
+//}
 
-//     // 9B. SOCKET NOTIFY — CUSTOMER & DASHBOARD
+//// 9B. SOCKET NOTIFY — CUSTOMER & DASHBOARD
 //     try {
 //       await notifyBookingStatusToCustomer(bookingId, Number(booking_status_id));
-//       if (driverId) {
-//         await notifyDriverBookingStatus(driverId);
+//if (driverId) {
+//await notifyDriverBookingStatus(driverId);
 //       }
 //     } catch (wsErr) {
 //       console.error("❌ Socket Status Notify Error:", wsErr);
@@ -1433,57 +1464,35 @@ exports.updateBookingStatus = async (req, res) => {
 //     // =========================================================
 //     let activityMessage = "";
 
-//     // RIDE ACCEPTED
 //     if (booking_status_id == 15) {
 //       activityMessage = "driver accepted the booking";
-//     }
-//     // ON ROUTE
-//     else if (booking_status_id == 3) {
+//     } else if (booking_status_id == 3) {
 //       activityMessage = "driver on route";
-//     }
-//     // ARRIVED
-//     else if (booking_status_id == 6) {
-//       activityMessage = "driver arrived at booking";
-//     }
-//     // COMPLETED
-//     else if (booking_status_id == 11) {
-//       // Check karein ke controller ne complete kiya ya driver ne
+//     } else if (booking_status_id == 6) {
+//       activityMessage = viaArrivedResult?.updated
+//         ? `driver arrived at booking (via #${viaArrivedResult.viaIndex + 1}, index ${viaArrivedResult.viaIndex})`
+//         : "driver arrived at booking";
+//     } else if (booking_status_id == 11) {
 //       activityMessage = "driver completed the booking";
-//     }
-//     // REJECTED
-//     else if (booking_status_id == 5) {
+//     } else if (booking_status_id == 5) {
 //       activityMessage = "driver rejected the booking";
-//     }
-//     // MISSED
-//     else if (booking_status_id == 4) {
+//     } else if (booking_status_id == 4) {
 //       activityMessage = "driver missed the booking";
-//     }
-//     // NO SHOW
-//     else if (booking_status_id == 7) {
+//     } else if (booking_status_id == 7) {
 //       activityMessage = "booking marked as no show";
-//     }
-//     // PASSENGER ON BOARD
-//     else if (booking_status_id == 9) {
-//       activityMessage = "driver pob the booking";
+//     } else if (booking_status_id == 9) {
+//       activityMessage = viaPobResult?.updated
+//         ? `driver pob the booking (via #${viaPobResult.viaIndex + 1}, index ${viaPobResult.viaIndex})`
+//         : "driver pob the booking";
 //     }
 
-//     // Agar activity message mil jaye toh Audit Log insert karein
-//     if (activityMessage) {
-//       try {
-//         await AuditModel.createAuditLog({
-//           type: "booking",
-//           operation: "activity",
-//           previous: [],
-//           next: [activityMessage],
-//           employee_id: req.user?.id || bookingData.employee_id || null, // Request user ya existing employee id
-//           booking_id: bookingId,
-//           driver_id: driverId || null,
-//           company_id: bookingData.company_id || 1,
-//         });
-//       } catch (auditErr) {
-//         console.error("❌ Audit Log Error on Status Update:", auditErr);
-//       }
-//     }
+//     await logBookingAudit({
+//       req,
+//       bookingData,
+//       bookingId,
+//       driverId,
+//       activityMessage,
+//     });
 
 //     // 10. SEND ARRIVED SMS
 //     if (booking_status_id == 6) {
@@ -2854,67 +2863,67 @@ exports.assignFutureBookingToDriver = async (req, res) => {
     // Check booking exists
     const booking = await findBookingById(booking_id);
 
-    if (booking.rowCount === 0) {
-      return res.status(404).json({
-        status: false,
-        message: "Booking not found",
-      });
+if (booking.rowCount === 0) {
+return res.status(404).json({
+status: false,
+message: "Booking not found",
+});
+}
+
+const bookingData = booking.rows[0];
+
+if (
+bookingData.booking_status_id === "11" ||
+bookingData.booking_status_id === 11
+) {
+return res.status(400).json({
+status: false,
+message: "Booking Already Completed",
+});
     }
 
-    const bookingData = booking.rows[0];
+const driver = await Driver.getById(driver_id);
 
-    if (
-      bookingData.booking_status_id === "11" ||
-      bookingData.booking_status_id === 11
-    ) {
-      return res.status(400).json({
-        status: false,
-        message: "Booking Already Completed",
-      });
-    }
+if (!driver) {
+return res.status(404).json({
+status: false,
+message: "Driver not found",
+});
+}
 
-    const driver = await Driver.getById(driver_id);
-
-    if (!driver) {
-      return res.status(404).json({
-        status: false,
-        message: "Driver not found",
-      });
-    }
-
-    if (driver.session_status === "logged_out") {
-      return res.status(400).json({
-        status: false,
-        message: "Driver is Logged Out",
+if (driver.session_status === "logged_out") {
+return res.status(400).json({
+status: false,
+message: "Driver is Logged Out",
       });
     }
 
     // ---------------------------------------------------------
     // 🚗 VEHICLE TYPE MATCHING VALIDATION
     // ---------------------------------------------------------
-    const driverVehicleTypeId =
-      driver.vehicle?.vehicle_type?.id || driver.vehicle?.vehicle_type_id;
+const driverVehicleTypeId =
+driver.vehicle?.vehicle_type?.id || driver.vehicle?.vehicle_type_id;
 
-    if (!driverVehicleTypeId) {
-      return res.status(400).json({
-        status: false,
-        message: "Driver has no vehicle or vehicle type assigned",
+if (!driverVehicleTypeId) {
+return res.status(400).json({
+status: false,
+message: "Driver has no vehicle or vehicle type assigned",
       });
     }
 
-    if (String(bookingData.vehicle_type_id) !== String(driverVehicleTypeId)) {
-      return res.status(400).json({
-        status: false,
-        message: "Driver Vehicle Does Not Match Booking Vehicle Requirement",
+if (String(bookingData.vehicle_type_id) !== String(driverVehicleTypeId)) {
+return res.status(400).json({
+status: false,
+message: "Driver Vehicle Does Not Match Booking Vehicle Requirement",
       });
     }
 
     // Assign Future Booking to Driver
-    const updatedBooking =
-      await bookingService.assignFutureBookingDriverService(
-        booking_id,
-        driver_id,
-        company_id,
+const updatedBooking =
+await bookingService.assignFutureBookingDriverService(
+booking_id,
+driver_id,
+company_id,
       );
 
     return res.status(200).json({
@@ -4028,10 +4037,10 @@ exports.getDriverBookingStatistics = async (req, res) => {
       data: result.rows,
     });
   } catch (error) {
-    console.error("Error in getDriverBookingStatistics:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message,
+console.error("Error in getDriverBookingStatistics:", error);
+res.status(500).json({
+success: false,
+message: error.message,
     });
   }
 };
@@ -4040,36 +4049,36 @@ exports.getDriverBookingStatistics = async (req, res) => {
 // UPDATE BOOKING STATUS TO CANCELLED (ID 12)
 // ---------------------------------------------------------
 exports.cancelBookingById = async (req, res) => {
-  try {
-    const bookingId = parseInt(req.params.id, 10);
-    const { cancelled_reason } = req.body;
+try {
+const bookingId = parseInt(req.params.id, 10);
+const { cancelled_reason } = req.body;
 
-    if (!bookingId) {
-      return res.status(400).json({
-        success: false,
-        message: "Booking ID is required",
-      });
+if (!bookingId) {
+return res.status(400).json({
+success: false,
+message: "Booking ID is required",
+});
+}
+
+if (!cancelled_reason) {
+return res.status(400).json({
+success: false,
+message: "Cancelled reason is required",
+});
     }
 
-    if (!cancelled_reason) {
-      return res.status(400).json({
-        success: false,
-        message: "Cancelled reason is required",
-      });
-    }
+const result = await cancelBookingById(bookingId, cancelled_reason);
 
-    const result = await cancelBookingById(bookingId, cancelled_reason);
-
-    res.json({
-      success: true,
-      message: "Booking Cancelled Successfully",
-      data: result,
-    });
-  } catch (error) {
-    console.error("Error in cancelBookingById:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message,
+res.json({
+success: true,
+message: "Booking Cancelled Successfully",
+data: result,
+});
+} catch (error) {
+console.error("Error in cancelBookingById:", error);
+res.status(500).json({
+success: false,
+message: error.message,
     });
   }
 };

@@ -3308,15 +3308,15 @@ async function sendNoShowBookingNotification(driverId, bookingId, messages) {
   // 1️⃣ DRIVER NOTIFICATION
   // ---------------------------------------------------------
   if (driverId) {
-    const res = await pool.query(
+const res = await pool.query(
       `SELECT fcm_token FROM drivers WHERE id = $1`,
-      [driverId],
+[driverId],
     );
 
-    const driverFcmToken = res.rows[0]?.fcm_token;
-    if (!driverFcmToken) {
-      console.log("⚠️ No FCM token for driver:", driverId);
-    } else {
+const driverFcmToken = res.rows[0]?.fcm_token;
+if (!driverFcmToken) {
+console.log("⚠️ No FCM token for driver:", driverId);
+} else {
       const driverMessage = {
         token: driverFcmToken,
         notification: {
@@ -3324,16 +3324,16 @@ async function sendNoShowBookingNotification(driverId, bookingId, messages) {
           body: "Your Booking Has Been Marked As No Show.",
         },
         data: {
-          driver_id: String(driverId),
-          booking_id: String(bookingId),
-          type: "NO_SHOW_UPDATE",
-          message: messages,
+driver_id: String(driverId),
+booking_id: String(bookingId),
+type: "NO_SHOW_UPDATE",
+message: messages,
         },
       };
 
-      console.log("No Show Notification Data (Driver):", driverMessage);
-      await safeSendNotification(driverMessage, { driverId });
-      console.log("✅ Notification sent to driver:", driverId);
+console.log("No Show Notification Data (Driver):", driverMessage);
+await safeSendNotification(driverMessage, { driverId });
+console.log("✅ Notification sent to driver:", driverId);
     }
   }
 
