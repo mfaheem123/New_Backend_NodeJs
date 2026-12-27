@@ -315,7 +315,9 @@ async function updateViaPointTimestamp({
     if (field === "arrived") {
       targetIndex = viaList.findIndex((v) => !v.arrived);
     } else {
-      targetIndex = viaList.findIndex((v) => v.arrived && !v.passenger_on_board);
+      targetIndex = viaList.findIndex(
+        (v) => v.arrived && !v.passenger_on_board,
+      );
       if (targetIndex === -1) {
         targetIndex = viaList.findIndex((v) => !v.passenger_on_board);
       }
@@ -339,10 +341,10 @@ async function updateViaPointTimestamp({
 
   const updatedJsonString = JSON.stringify(viaList);
 
-  await dbQuery(
-    `UPDATE bookings SET viapoints = $1 WHERE id = $2`,
-    [updatedJsonString, bookingId],
-  );
+  await dbQuery(`UPDATE bookings SET viapoints = $1 WHERE id = $2`, [
+    updatedJsonString,
+    bookingId,
+  ]);
 
   return {
     updated: true,
@@ -528,7 +530,7 @@ exports.getBookingByTabs = async (req, res) => {
     const tabId = parseInt(req.params.id);
     const jobDue =
       Number.isInteger(parseInt(req.query.job_due)) &&
-        parseInt(req.query.job_due) > 0
+      parseInt(req.query.job_due) > 0
         ? parseInt(req.query.job_due)
         : null;
 
@@ -2863,67 +2865,67 @@ exports.assignFutureBookingToDriver = async (req, res) => {
     // Check booking exists
     const booking = await findBookingById(booking_id);
 
-if (booking.rowCount === 0) {
-return res.status(404).json({
-status: false,
-message: "Booking not found",
-});
-}
-
-const bookingData = booking.rows[0];
-
-if (
-bookingData.booking_status_id === "11" ||
-bookingData.booking_status_id === 11
-) {
-return res.status(400).json({
-status: false,
-message: "Booking Already Completed",
-});
+    if (booking.rowCount === 0) {
+      return res.status(404).json({
+        status: false,
+        message: "Booking not found",
+      });
     }
 
-const driver = await Driver.getById(driver_id);
+    const bookingData = booking.rows[0];
 
-if (!driver) {
-return res.status(404).json({
-status: false,
-message: "Driver not found",
-});
-}
+    if (
+      bookingData.booking_status_id === "11" ||
+      bookingData.booking_status_id === 11
+    ) {
+      return res.status(400).json({
+        status: false,
+        message: "Booking Already Completed",
+      });
+    }
 
-if (driver.session_status === "logged_out") {
-return res.status(400).json({
-status: false,
-message: "Driver is Logged Out",
+    const driver = await Driver.getById(driver_id);
+
+    if (!driver) {
+      return res.status(404).json({
+        status: false,
+        message: "Driver not found",
+      });
+    }
+
+    if (driver.session_status === "logged_out") {
+      return res.status(400).json({
+        status: false,
+        message: "Driver is Logged Out",
       });
     }
 
     // ---------------------------------------------------------
     // 🚗 VEHICLE TYPE MATCHING VALIDATION
     // ---------------------------------------------------------
-const driverVehicleTypeId =
-driver.vehicle?.vehicle_type?.id || driver.vehicle?.vehicle_type_id;
+    const driverVehicleTypeId =
+      driver.vehicle?.vehicle_type?.id || driver.vehicle?.vehicle_type_id;
 
-if (!driverVehicleTypeId) {
-return res.status(400).json({
-status: false,
-message: "Driver has no vehicle or vehicle type assigned",
+    if (!driverVehicleTypeId) {
+      return res.status(400).json({
+        status: false,
+        message: "Driver has no vehicle or vehicle type assigned",
       });
     }
 
-if (String(bookingData.vehicle_type_id) !== String(driverVehicleTypeId)) {
-return res.status(400).json({
-status: false,
-message: "Driver Vehicle Does Not Match Booking Vehicle Requirement",
+    if (String(bookingData.vehicle_type_id) !== String(driverVehicleTypeId)) {
+      return res.status(400).json({
+        status: false,
+        message: "Driver Vehicle Does Not Match Booking Vehicle Requirement",
       });
     }
 
     // Assign Future Booking to Driver
-const updatedBooking =
-await bookingService.assignFutureBookingDriverService(
-booking_id,
-driver_id,
-company_id,
+    const updatedBooking =
+      await bookingService.assignFutureBookingDriverService(
+        booking_id,
+        driver_id,
+        company_id,
       );
 
     return res.status(200).json({
@@ -4037,10 +4039,10 @@ exports.getDriverBookingStatistics = async (req, res) => {
       data: result.rows,
     });
   } catch (error) {
-console.error("Error in getDriverBookingStatistics:", error);
-res.status(500).json({
-success: false,
-message: error.message,
+    console.error("Error in getDriverBookingStatistics:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 };
@@ -4049,36 +4051,36 @@ message: error.message,
 // UPDATE BOOKING STATUS TO CANCELLED (ID 12)
 // ---------------------------------------------------------
 exports.cancelBookingById = async (req, res) => {
-try {
-const bookingId = parseInt(req.params.id, 10);
-const { cancelled_reason } = req.body;
+  try {
+    const bookingId = parseInt(req.params.id, 10);
+    const { cancelled_reason } = req.body;
 
-if (!bookingId) {
-return res.status(400).json({
-success: false,
-message: "Booking ID is required",
-});
-}
-
-if (!cancelled_reason) {
-return res.status(400).json({
-success: false,
-message: "Cancelled reason is required",
-});
+    if (!bookingId) {
+      return res.status(400).json({
+        success: false,
+        message: "Booking ID is required",
+      });
     }
 
-const result = await cancelBookingById(bookingId, cancelled_reason);
+    if (!cancelled_reason) {
+      return res.status(400).json({
+        success: false,
+        message: "Cancelled reason is required",
+      });
+    }
 
-res.json({
-success: true,
-message: "Booking Cancelled Successfully",
-data: result,
-});
-} catch (error) {
-console.error("Error in cancelBookingById:", error);
-res.status(500).json({
-success: false,
-message: error.message,
+    const result = await cancelBookingById(bookingId, cancelled_reason);
+
+    res.json({
+      success: true,
+      message: "Booking Cancelled Successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Error in cancelBookingById:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 };

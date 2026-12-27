@@ -194,15 +194,15 @@ const addMultipleEmployeeExtensions = async (
   const inserted = [];
 
   for (let i = 0; i < extensions.length; i++) {
-    const ext = extensions[i];
-    const extNumber =
-      typeof ext === "string" || typeof ext === "number"
-        ? String(ext)
-        : ext.extension_number;
-    const permFlag =
-      typeof ext === "object" && ext !== null
-        ? Boolean(ext.permanent_flag)
-        : false;
+const ext = extensions[i];
+const extNumber =
+typeof ext === "string" || typeof ext === "number"
+? String(ext)
+: ext.extension_number;
+const permFlag =
+typeof ext === "object" && ext !== null
+? Boolean(ext.permanent_flag)
+: false;
     const isPrimary =
       typeof ext === "object" && ext !== null && ext.is_primary !== undefined
         ? Boolean(ext.is_primary)
@@ -233,13 +233,13 @@ const getEmployeeExtensionById = async (employee_id) => {
     WHERE ee.employee_id = $1
     ORDER BY ee.id ASC
   `;
-const result = await db.query(query, [employee_id]);
-return result.rows;
+  const result = await db.query(query, [employee_id]);
+  return result.rows;
 };
 
 // GET ALL EMPLOYEE EXTENSIONS
 const getAllEmployeeExtensions = async (company_id) => {
-const query = `
+  const query = `
     SELECT ee.id, ee.employee_id, ee.extension_number, ee.permanent_flag, ee.company_id,
       json_build_object('id', e.id, 'username', e.username) AS employee
     FROM employee_extensions ee
@@ -247,34 +247,34 @@ const query = `
     WHERE ee.company_id = $1
     ORDER BY ee.id DESC
   `;
-const result = await db.query(query, [company_id]);
-return result.rows;
+  const result = await db.query(query, [company_id]);
+  return result.rows;
 };
 
 // UPDATE SPECIFIC EXTENSION BY EXTENSION ID
 const updateEmployeeExtension = async (id, fields) => {
-const allowedFields = ["extension_number", "permanent_flag", "company_id"];
-const setClauses = [];
-const values = [];
-let index = 1;
+  const allowedFields = ["extension_number", "permanent_flag", "company_id"];
+  const setClauses = [];
+  const values = [];
+  let index = 1;
 
   for (const key of allowedFields) {
-if (fields[key] !== undefined) {
-setClauses.push(`${key} = $${index}`);
-values.push(fields[key]);
-index++;
-}
+    if (fields[key] !== undefined) {
+      setClauses.push(`${key} = $${index}`);
+      values.push(fields[key]);
+      index++;
+    }
   }
 
-if (setClauses.length === 0) return null;
+  if (setClauses.length === 0) return null;
 
-const query = `
+  const query = `
     UPDATE employee_extensions
     SET ${setClauses.join(", ")}
     WHERE id = $${index}
     RETURNING *
   `;
-values.push(id);
+  values.push(id);
 
   const result = await db.query(query, values);
   const updatedRow = result.rows[0];
@@ -299,34 +299,34 @@ values.push(id);
 
 // DELETE SPECIFIC EXTENSION BY EXTENSION ID
 const deleteEmployeeExtension = async (id) => {
-const query = `DELETE FROM employee_extensions WHERE id = $1 RETURNING *`;
-const result = await db.query(query, [id]);
+  const query = `DELETE FROM employee_extensions WHERE id = $1 RETURNING *`;
+  const result = await db.query(query, [id]);
 
-if (result.rows.length === 0) {
-throw new Error("Employee extension not found");
-}
+  if (result.rows.length === 0) {
+    throw new Error("Employee extension not found");
+  }
 
-const deletedRow = result.rows[0];
+  const deletedRow = result.rows[0];
 
   // Update employees.extension_number to next remaining extension (or null if none left)
   const nextExt = await db.query(
     `SELECT extension_number FROM employee_extensions WHERE employee_id = $1 ORDER BY id ASC LIMIT 1`,
-[deletedRow.employee_id],
+    [deletedRow.employee_id],
   );
-await db.query(`UPDATE employees SET extension_number = $1 WHERE id = $2`, [
-nextExt.rows[0]?.extension_number || null,
-deletedRow.employee_id,
+  await db.query(`UPDATE employees SET extension_number = $1 WHERE id = $2`, [
+    nextExt.rows[0]?.extension_number || null,
+    deletedRow.employee_id,
   ]);
 
   return deletedRow;
 };
 
 module.exports = {
-addEmployeeExtension,
-addMultipleEmployeeExtensions,
-getEmployeeExtensionById,
-getAllEmployeeExtensions,
-updateEmployeeExtension,
-deleteEmployeeExtension,
-getByEmployeeId: getEmployeeExtensionById,
+  addEmployeeExtension,
+  addMultipleEmployeeExtensions,
+  getEmployeeExtensionById,
+  getAllEmployeeExtensions,
+  updateEmployeeExtension,
+  deleteEmployeeExtension,
+  getByEmployeeId: getEmployeeExtensionById,
 };

@@ -82,37 +82,37 @@ async function fetchInvoiceForPayment(invoiceType, invoiceId, companyId) {
 exports.createInvoicePayment = async (req, res) => {
   try {
     const {
-invoice_type,
-invoice_id,
-company_id,
-currency = "gbp",
-email: overrideEmail,
-mobile: overrideMobile,
-} = req.body;
+      invoice_type,
+      invoice_id,
+      company_id,
+      currency = "gbp",
+      email: overrideEmail,
+      mobile: overrideMobile,
+    } = req.body;
 
-const normalizedType = String(invoice_type || "")
-.trim()
-.toLowerCase();
-const invoiceId = Number(invoice_id);
-const requestedCompanyId = company_id ? Number(company_id) : null;
+    const normalizedType = String(invoice_type || "")
+      .trim()
+      .toLowerCase();
+    const invoiceId = Number(invoice_id);
+    const requestedCompanyId = company_id ? Number(company_id) : null;
 
-if (!["account", "customer"].includes(normalizedType)) {
-return res.status(400).json({
-status: false,
-message: "Valid invoice_type ('account' or 'customer') is required.",
-});
-}
-if (!invoiceId || Number.isNaN(invoiceId)) {
-return res.status(400).json({
-status: false,
-message: "Valid invoice_id is required.",
-});
-}
+    if (!["account", "customer"].includes(normalizedType)) {
+      return res.status(400).json({
+        status: false,
+        message: "Valid invoice_type ('account' or 'customer') is required.",
+      });
+    }
+    if (!invoiceId || Number.isNaN(invoiceId)) {
+      return res.status(400).json({
+        status: false,
+        message: "Valid invoice_id is required.",
+      });
+    }
 
-const invoice = await fetchInvoiceForPayment(
-normalizedType,
-invoiceId,
-requestedCompanyId,
+    const invoice = await fetchInvoiceForPayment(
+      normalizedType,
+      invoiceId,
+      requestedCompanyId,
     );
     if (!invoice) {
       return res.status(404).json({
@@ -323,11 +323,9 @@ exports.handleInvoiceStripeWebhook = async (req, res) => {
       }
     }
 
-    return res.status(200).json(
-      {
-        received: true
-      }
-    );
+    return res.status(200).json({
+      received: true,
+    });
   } catch (error) {
     console.error("Stripe invoice webhook error:", error);
     return res.status(500).json({

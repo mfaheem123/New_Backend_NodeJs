@@ -6,16 +6,6 @@
     "auditLog": "logs\\.4176896c53a7ccb8f0e545b5a60068da0a808d2f-audit.json",
     "files": [
         {
-            "date": 1796986682352,
-            "name": "logs\\error-2026-12-11.log",
-            "hash": "9162c5968071cac43d7f63c349c8b04864cf95abd8e1d6cd3dce2a0049433e0e"
-        },
-        {
-            "date": 1797066375313,
-            "name": "logs\\error-2026-12-12.log",
-            "hash": "d557a4143d52e513e73479efde4137527d73255946590755cf7ff74cf2d95a45"
-        },
-        {
             "date": 1797247102935,
             "name": "logs\\error-2026-12-14.log",
             "hash": "43bea6d32b376a8aa95b96e1544eeb48599060f4924714e73ffb450a556893a5"
@@ -59,6 +49,16 @@
             "date": 1798109860003,
             "name": "logs\\error-2026-12-24.log",
             "hash": "bf57007ed83dc7545de33c09d447ecdede7b889a3a4f5cdb83603e4827cbe30f"
+        },
+        {
+            "date": 1798274425881,
+            "name": "logs\\error-2026-12-26.log",
+            "hash": "781e29a7b744ee5a93c8cdda060d90989b4dd3bad60b39f97157eda9f80a2f04"
+        },
+        {
+            "date": 1798366927544,
+            "name": "logs\\error-2026-12-27.log",
+            "hash": "411893e411b5b6eb53c43f4469e30618302c2684e18214002241eb2372e2a7c6"
         }
     ],
     "hashType": "sha256"
