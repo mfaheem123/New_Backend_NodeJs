@@ -605,6 +605,10 @@ function handleDriverTrackingConnection(ws) {
     try {
       const data = JSON.parse(message);
       const { driverId, lat, lng, zone } = data;
+      console.log(
+      "🚀 INCOMING DRIVER LOCATION BODY:",
+      JSON.stringify(data, null, 2),
+    );
 
       if (!driverId || lat == null || lng == null) return;
 

@@ -152,7 +152,7 @@
 
 //NEW CODE WITH CALL LOGS AND COMPANY ID WORKING
 const CallEventModel = require("../models/callEventModel");
-const { notifyCLIOpen } = require("../sockets/cliWebSocket");
+const { notifyCLIOpen, notifyCLICallEnded } = require("../sockets/cliWebSocket");
 
 function normalizeStatus(status) {
   if (!status) return null;

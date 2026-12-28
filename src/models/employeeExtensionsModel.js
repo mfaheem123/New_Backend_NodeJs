@@ -194,15 +194,15 @@ const addMultipleEmployeeExtensions = async (
   const inserted = [];
 
   for (let i = 0; i < extensions.length; i++) {
-const ext = extensions[i];
-const extNumber =
-typeof ext === "string" || typeof ext === "number"
-? String(ext)
-: ext.extension_number;
-const permFlag =
-typeof ext === "object" && ext !== null
-? Boolean(ext.permanent_flag)
-: false;
+    const ext = extensions[i];
+    const extNumber =
+      typeof ext === "string" || typeof ext === "number"
+        ? String(ext)
+        : ext.extension_number;
+    const permFlag =
+      typeof ext === "object" && ext !== null
+        ? Boolean(ext.permanent_flag)
+        : false;
     const isPrimary =
       typeof ext === "object" && ext !== null && ext.is_primary !== undefined
         ? Boolean(ext.is_primary)
