@@ -28990,3 +28990,20 @@
 {"duration":1,"level":"info","message":"db-query","rows":0,"text":"\n      SELECT company_id, driver_id \n      FROM driver_sinbins \n      WHERE is_active = TRUE \n      AND (updated_at + (sinbin_time || ' minutes')::INTERVAL) <= CURRENT_TIMESTAMP;\n    ","timestamp":"2026-12-28T18:55:45.015Z"}
 {"duration":1,"level":"info","message":"db-query","rows":0,"text":"\n      SELECT company_id, driver_id \n      FROM driver_sinbins \n      WHERE is_active = TRUE \n      AND (updated_at + (sinbin_time || ' minutes')::INTERVAL) <= CURRENT_TIMESTAMP;\n    ","timestamp":"2026-12-28T18:55:46.014Z"}
 {"duration":2,"level":"info","message":"db-query","rows":0,"text":"\n      SELECT company_id, driver_id \n      FROM driver_sinbins \n      WHERE is_active = TRUE \n      AND (updated_at + (sinbin_time || ' minutes')::INTERVAL) <= CURRENT_TIMESTAMP;\n    ","timestamp":"2026-12-28T18:55:47.011Z"}
+{"duration":19,"level":"info","message":"db-query","rows":26,"text":"SELECT * FROM location_types","timestamp":"2026-12-28T18:56:34.405Z"}
+{"level":"info","message":"GET /api/location-types 200 33.359 ms","timestamp":"2026-12-28T18:56:34.418Z"}
+{"duration":73,"level":"info","message":"db-query","rows":26,"text":"SELECT * FROM location_types","timestamp":"2026-12-28T18:56:34.464Z"}
+{"level":"info","message":"GET /api/location-types 200 75.270 ms","timestamp":"2026-12-28T18:56:34.467Z"}
+{"duration":10,"level":"info","message":"db-query","rows":26,"text":"SELECT * FROM location_types","timestamp":"2026-12-28T18:56:43.630Z"}
+{"level":"info","message":"GET /api/location-types 200 24.956 ms","timestamp":"2026-12-28T18:56:43.645Z"}
+{"duration":61,"level":"info","message":"db-query","rows":26,"text":"SELECT * FROM location_types","timestamp":"2026-12-28T18:56:43.683Z"}
+{"level":"info","message":"GET /api/location-types 200 62.253 ms","timestamp":"2026-12-28T18:56:43.685Z"}
+{"duration":4,"level":"info","message":"db-query","rows":0,"text":"\n      SELECT company_id, driver_id \n      FROM driver_sinbins \n      WHERE is_active = TRUE \n      AND (updated_at + (sinbin_time || ' minutes')::INTERVAL) <= CURRENT_TIMESTAMP;\n    ","timestamp":"2026-12-28T18:56:44.019Z"}
+{"duration":1,"level":"info","message":"db-query","rows":0,"text":"\n      SELECT company_id, driver_id \n      FROM driver_sinbins \n      WHERE is_active = TRUE \n      AND (updated_at + (sinbin_time || ' minutes')::INTERVAL) <= CURRENT_TIMESTAMP;\n    ","timestamp":"2026-12-28T18:56:45.013Z"}
+{"duration":1,"level":"info","message":"db-query","rows":0,"text":"\n      SELECT company_id, driver_id \n      FROM driver_sinbins \n      WHERE is_active = TRUE \n      AND (updated_at + (sinbin_time || ' minutes')::INTERVAL) <= CURRENT_TIMESTAMP;\n    ","timestamp":"2026-12-28T18:56:46.010Z"}
+{"duration":1,"level":"info","message":"db-query","rows":0,"text":"\n      SELECT company_id, driver_id \n      FROM driver_sinbins \n      WHERE is_active = TRUE \n      AND (updated_at + (sinbin_time || ' minutes')::INTERVAL) <= CURRENT_TIMESTAMP;\n    ","timestamp":"2026-12-28T18:56:47.028Z"}
+{"duration":5,"level":"info","message":"db-query","rows":26,"text":"SELECT * FROM location_types","timestamp":"2026-12-28T18:56:53.014Z"}
+{"level":"info","message":"GET /api/location-types 200 10.693 ms","timestamp":"2026-12-28T18:56:53.020Z"}
+{"duration":48,"level":"info","message":"db-query","rows":26,"text":"SELECT * FROM location_types","timestamp":"2026-12-28T18:56:53.060Z"}
+{"level":"info","message":"GET /api/location-types 200 50.139 ms","timestamp":"2026-12-28T18:56:53.061Z"}
+{"duration":8,"level":"info","message":"db-query","rows":0,"text":"\n      SELECT company_id, driver_id \n      FROM driver_sinbins \n      WHERE is_active = TRUE \n      AND (updated_at + (sinbin_time || ' minutes')::INTERVAL) <= CURRENT_TIMESTAMP;\n    ","timestamp":"2026-12-28T18:57:00.029Z"}
