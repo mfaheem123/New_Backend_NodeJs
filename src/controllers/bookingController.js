@@ -780,6 +780,12 @@ exports.getBookingById = async (req, res) => {
   });
 };
 
+
+
+
+
+
+
 // ---------------------------------------------------------
 // UPDATE BOOKINGS BY ID
 // ---------------------------------------------------------
@@ -1187,28 +1193,28 @@ exports.deleteMultipleBookings = async (req, res) => {
 // ---------------------------------------------------------
 exports.updateBookingStatus = async (req, res) => {
   try {
-const bookingId = parseInt(req.params.id, 10);
-const {
-booking_status_id,
-driver_web_complete,
-via_index,
-via_timestamp,
-update_via_only,
-} = req.body;
+    const bookingId = parseInt(req.params.id, 10);
+    const {
+      booking_status_id,
+      driver_web_complete,
+      via_index,
+      via_timestamp,
+      update_via_only,
+    } = req.body;
 
-console.log(
-"🚀 INCOMING UPDATE BOOKING STATUS BODY:",
-JSON.stringify(req.body, null, 2),
-);
+    console.log(
+      "🚀 INCOMING UPDATE BOOKING STATUS BODY:",
+      JSON.stringify(req.body, null, 2),
+    );
 
     if (Number.isNaN(bookingId)) {
       return res.status(400).json({
-status: false,
+        status: false,
         message: "Invalid booking id",
       });
     }
 
-if (!booking_status_id) {
+    if (!booking_status_id) {
       return res.status(400).json({
         status: false,
         message: "booking_status_id is required",
@@ -1216,24 +1222,24 @@ if (!booking_status_id) {
     }
 
     const booking = await findBookingById(bookingId);
-console.log("Booking Details: ", booking.rows[0]);
-if (booking.rowCount === 0) {
-return res.status(404).json({
-status: false,
+    console.log("Booking Details: ", booking.rows[0]);
+    if (booking.rowCount === 0) {
+      return res.status(404).json({
+        status: false,
         message: "Booking not found",
       });
     }
 
-const bookingData = booking.rows[0];
+    const bookingData = booking.rows[0];
     const driverId = bookingData.driver_id;
     const customerId = bookingData.customer_id;
-const booking_source = bookingData.booking_source;
-console.log("Booking Source: ", booking_source);
+    const booking_source = bookingData.booking_source;
+    console.log("Booking Source: ", booking_source);
 
-const hasViaPoints =
-typeof bookingData.viapoints === "string" &&
-bookingData.viapoints.trim() !== "" &&
-bookingData.viapoints.trim() !== "[]";
+    const hasViaPoints =
+      typeof bookingData.viapoints === "string" &&
+      bookingData.viapoints.trim() !== "" &&
+      bookingData.viapoints.trim() !== "[]";
 
     const dbQuery = (text, params) => pool.query(text, params);
 
@@ -1438,24 +1444,24 @@ bookingData.viapoints.trim() !== "[]";
         driverId,
         "REJECT",
       );
-} else if (booking_status_id == 4) {
-await SinbinService.checkAndApplySinbin(
-bookingData.company_id,
-driverId,
-"MISSED",
+    } else if (booking_status_id == 4) {
+      await SinbinService.checkAndApplySinbin(
+        bookingData.company_id,
+        driverId,
+        "MISSED",
       );
     }
 
-// 9. CENTRALIZED STATE SYNC
-if (driverId) {
-await syncDriverState(driverId);
-}
+    // 9. CENTRALIZED STATE SYNC
+    if (driverId) {
+      await syncDriverState(driverId);
+    }
 
-// 9B. SOCKET NOTIFY — CUSTOMER & DASHBOARD
+    // 9B. SOCKET NOTIFY — CUSTOMER & DASHBOARD
     try {
       await notifyBookingStatusToCustomer(bookingId, Number(booking_status_id));
-if (driverId) {
-await notifyDriverBookingStatus(driverId);
+      if (driverId) {
+        await notifyDriverBookingStatus(driverId);
       }
     } catch (wsErr) {
       console.error("❌ Socket Status Notify Error:", wsErr);

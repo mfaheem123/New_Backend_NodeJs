@@ -497,19 +497,19 @@ function handleCustomerTrackingConnection(ws, req) {
               bookingStatus: snapshot.booking_status || null,
               driver: snapshot.driver_id
                 ? {
-                    id: snapshot.driver_id,
-                    name: snapshot.name,
-                    username: snapshot.username,
-                    zone: snapshot.zone,
-                    latitude: snapshot.latitude,
-                    longitude: snapshot.longitude,
-                    driver_status: snapshot.driver_status,
-                    vehicle_type: snapshot.vehicle_type,
-                    vehicle_no: snapshot.vehicle_no,
-                    make: snapshot.make,
-                    model: snapshot.model,
-                    color: snapshot.color,
-                  }
+                  id: snapshot.driver_id,
+                  name: snapshot.name,
+                  username: snapshot.username,
+                  zone: snapshot.zone,
+                  latitude: snapshot.latitude,
+                  longitude: snapshot.longitude,
+                  driver_status: snapshot.driver_status,
+                  vehicle_type: snapshot.vehicle_type,
+                  vehicle_no: snapshot.vehicle_no,
+                  make: snapshot.make,
+                  model: snapshot.model,
+                  color: snapshot.color,
+                }
                 : null,
             },
           }),
@@ -606,9 +606,9 @@ function handleDriverTrackingConnection(ws) {
       const data = JSON.parse(message);
       const { driverId, lat, lng, zone } = data;
       console.log(
-      "🚀 INCOMING DRIVER LOCATION BODY:",
-      JSON.stringify(data, null, 2),
-    );
+        "🚀 INCOMING DRIVER LOCATION BODY:",
+        JSON.stringify(data, null, 2),
+      );
 
       if (!driverId || lat == null || lng == null) return;
 
