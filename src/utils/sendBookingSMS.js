@@ -3,7 +3,9 @@
 const { sendSMSWithTemplate } = require("../services/smsService");
 const subsidiaryModel = require("../models/subsidiaryModel");
 const { getCompanyIdByBookingId } = require("../models/bookingModel");
+const accountModel = require("../models/accountModel");
 
+// Helper: Build Viapoints String
 const buildViapointsStr = (viapoints) => {
   if (Array.isArray(viapoints)) {
     return viapoints.map((v) => ` via ${v.viapoint}`).join("");
@@ -14,6 +16,7 @@ const buildViapointsStr = (viapoints) => {
   return "";
 };
 
+// Helper: Get Multi Reservation Date Range
 const getMultiReservationDateRange = (clean) => {
   let multiRes = clean?.multi_reservation ?? clean?._multi_reservation;
 
@@ -44,6 +47,7 @@ const getMultiReservationDateRange = (clean) => {
   };
 };
 
+// Helper: Send Driver Assigned SMS
 const sendDriverAssignedSMS = async (clean, companyId) => {
   if (!clean.driver_id) return;
 
@@ -74,6 +78,112 @@ const sendDriverAssignedSMS = async (clean, companyId) => {
   });
 };
 
+// Helper: Parse Viapoints
+function parseViaPoints(viapoints) {
+  if (!viapoints) return [];
+  if (Array.isArray(viapoints)) return viapoints;
+  if (typeof viapoints === "string") {
+    try {
+      const parsed = JSON.parse(viapoints);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+// Helper: Parse Via SMS Config
+function parseViaSmsConfig(viapointSms) {
+  if (!viapointSms) return null;
+  if (typeof viapointSms === "object") return viapointSms;
+  if (typeof viapointSms === "string") {
+    try {
+      return JSON.parse(viapointSms);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+// Helper: Check if Via Arrival SMS is Allowed
+async function isViaArrivalSmsAllowed(accountId) {
+  if (!accountId) return true; // Non-account job: direct allow
+
+  const account = await accountModel.getAccountById(accountId);
+  if (!account) return false;
+
+  const smsConfig = parseViaSmsConfig(account.viapoint_sms);
+  return Boolean(smsConfig?.arrival?.enabled);
+}
+
+// Send Via Arrival SMS
+const sendViaArrivalSMS = async (clean, options = {}) => {
+  try {
+    if (!clean?.driver_id) return { sent: false, reason: "NO_DRIVER" };
+
+    const viaList = parseViaPoints(clean.viapoints);
+    if (viaList.length === 0) {
+      return { sent: false, reason: "NO_VIAPOINTS" };
+    }
+
+    const viaIndex =
+      typeof options.viaIndex === "number" && options.viaIndex >= 0
+        ? options.viaIndex
+        : 0;
+    const targetVia = options.viaPoint || viaList[viaIndex];
+    if (!targetVia) {
+      return { sent: false, reason: "INVALID_VIA_INDEX" };
+    }
+
+    const accountId = clean.account_id ?? clean.account?.id ?? null;
+
+    if (accountId) {
+      const allowed = await isViaArrivalSmsAllowed(accountId);
+      if (!allowed) {
+        console.log(`⏭️ Via arrival SMS disabled for account ${accountId}`);
+        return { sent: false, reason: "ACCOUNT_SMS_DISABLED" };
+      }
+    }
+
+    const targetMobile =
+      (typeof targetVia.mobile === "string" && targetVia.mobile.trim()) ||
+      (typeof clean.mobile === "string" && clean.mobile.trim()) ||
+      null;
+
+    if (!targetMobile) {
+      return { sent: false, reason: "NO_MOBILE_NUMBER" };
+    }
+
+    let companyId = clean?.company_id || null;
+    if (!companyId && clean?.id) {
+      companyId = await getCompanyIdByBookingId(clean.id);
+    }
+
+    await sendSMSWithTemplate({
+      company_id: companyId,
+      template_name: "Normal Arrival",
+      mobile: targetMobile,
+      port: 5,
+      data: {
+        vehicle_type:
+          clean.vehicle_type_name ?? clean.vehicle_type?.name ?? "",
+        viapoint: targetVia.viapoint ?? "",
+        via_index: viaIndex,
+        customer: targetVia.name ?? clean.name ?? clean.customer?.name ?? "",
+        reference_number: clean.reference_number ?? "",
+      },
+    });
+
+    return { sent: true, mobile: targetMobile, viaIndex };
+  } catch (error) {
+    console.error("❌ Via Arrival SMS Error:", error);
+    return { sent: false, reason: "ERROR" };
+  }
+};
+
+// Main Function: Send Booking SMS
 const sendBookingSMS = async (clean) => {
   try {
     if (!clean?.sms) return;
@@ -178,4 +288,5 @@ const sendBookingSMS = async (clean) => {
 
 module.exports = {
   sendBookingSMS,
+  sendViaArrivalSMS
 };

@@ -1,6 +1,6 @@
 const pool = require("../db");
 const bookingService = require("../services/bookingService");
-const { sendBookingSMS } = require("../utils/sendBookingSMS");
+const { sendBookingSMS, sendViaArrivalSMS } = require("../utils/sendBookingSMS");
 const {
   getTodayBookings,
   // getAllBookings,
@@ -325,7 +325,10 @@ async function updateViaPointTimestamp({
   }
 
   if (targetIndex < 0 || targetIndex >= viaList.length) {
-    return { updated: false, reason: "INVALID_VIA_INDEX" };
+    return {
+      updated: false,
+      reason: "INVALID_VIA_INDEX",
+    };
   }
 
   const finalTimestamp =
@@ -779,12 +782,6 @@ exports.getBookingById = async (req, res) => {
     booking: data,
   });
 };
-
-
-
-
-
-
 
 // ---------------------------------------------------------
 // UPDATE BOOKINGS BY ID
@@ -1300,14 +1297,18 @@ exports.updateBookingStatus = async (req, res) => {
         activityMessage: viaActivity,
       });
 
-      // Optional: socket notify if needed without changing booking_status_id
-      // try {
-      //   if (driverId) {
-      //     await notifyDriverBookingStatus(driverId);
-      //   }
-      // } catch (wsErr) {
-      //   console.error("❌ Socket Via Notify Error:", wsErr);
-      // }
+      if (field === "arrived") {
+        await sendViaArrivalSMS(
+          {
+            ...bookingData,
+            viapoints: JSON.stringify(result.viapoints),
+          },
+          {
+            viaIndex: result.viaIndex,
+            viaPoint: result.viapoints[result.viaIndex],
+          },
+        );
+      }
 
       return res.status(200).json({
         status: true,
@@ -1504,9 +1505,19 @@ exports.updateBookingStatus = async (req, res) => {
 
     // 10. SEND ARRIVED SMS
     if (booking_status_id == 6) {
-      const freshBooking = await findBookingById(bookingId);
+      const freshBooking = (await findBookingById(bookingId)).rows[0];
       console.log("📩 Sending ARRIVED SMS...");
-      await sendBookingSMS(freshBooking.rows[0]);
+
+      if (hasViaPoints) {
+        const viaIdx = viaArrivedResult?.viaIndex ?? 0;
+        const viaObj = viaArrivedResult?.viapoints?.[viaIdx];
+        await sendViaArrivalSMS(freshBooking, {
+          viaIndex: viaIdx,
+          viaPoint: viaObj,
+        });
+      } else {
+        await sendBookingSMS(freshBooking);
+      }
     }
 
     return res.status(200).json({

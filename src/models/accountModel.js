@@ -20,69 +20,141 @@ exports.createAccountWithRelations = async (data) => {
       hashedPassword = await bcrypt.hash(data.password, saltRounds);
     }
 
-    const accountQuery = `
-        INSERT INTO accounts (
-          subsidiary_id, subsidiary_bank_account_id, account_type, closed,
-          name, code, email, password, mobile, telephone, fax, website,
-          account_number, credit_card, address, payment_types, information,
-          contact_name, background_color, foreground_color,
-          agent_commission_type, agent_commission,
-          admin_fees_type, admin_fees,
-          account_fees_type, account_fees,
-          has_booked_by, fare_controller, has_escort, has_vat,
-          admin_fees_vat, account_fees_vat, has_order_number,
-          dispatch_customer_text, confirmation_text, arrival_text,
-          clear_job_text, bank_information, company_id
-        )
-        VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
-          $13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,
-          $27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39
-        )
-        RETURNING *;
-      `;
+    const viapointSmsValue =
+  data.viapoint_sms && typeof data.viapoint_sms === "object"
+    ? JSON.stringify(data.viapoint_sms)
+    : data.viapoint_sms;
 
-    const values = [
-      data.subsidiary_id,
-      data.subsidiary_bank_account_id,
-      data.account_type,
-      data.closed,
-      data.name,
-      data.code,
-      data.email,
-      hashedPassword,
-      data.mobile,
-      data.telephone,
-      data.fax,
-      data.website,
-      data.account_number,
-      data.credit_card,
-      data.address,
-      data.payment_types,
-      data.information,
-      data.contact_name,
-      data.background_color,
-      data.foreground_color,
-      data.agent_commission_type,
-      data.agent_commission,
-      data.admin_fees_type,
-      data.admin_fees,
-      data.account_fees_type,
-      data.account_fees,
-      data.has_booked_by,
-      data.fare_controller,
-      data.has_escort,
-      data.has_vat,
-      data.admin_fees_vat,
-      data.account_fees_vat,
-      data.has_order_number,
-      data.dispatch_customer_text,
-      data.confirmation_text,
-      data.arrival_text,
-      data.clear_job_text,
-      data.bank_information,
-      data.company_id,
-    ];
+    //INSERT QUERY WITHOUT VIA SMS
+    // const accountQuery = `
+    //     INSERT INTO accounts (
+    //       subsidiary_id, subsidiary_bank_account_id, account_type, closed,
+    //       name, code, email, password, mobile, telephone, fax, website,
+    //       account_number, credit_card, address, payment_types, information,
+    //       contact_name, background_color, foreground_color,
+    //       agent_commission_type, agent_commission,
+    //       admin_fees_type, admin_fees,
+    //       account_fees_type, account_fees,
+    //       has_booked_by, fare_controller, has_escort, has_vat,
+    //       admin_fees_vat, account_fees_vat, has_order_number,
+    //       dispatch_customer_text, confirmation_text, arrival_text,
+    //       clear_job_text, bank_information, company_id
+    //     )
+    //     VALUES (
+    //       $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
+    //       $13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,
+    //       $27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39
+    //     )
+    //     RETURNING *;
+    //   `;
+
+    // const values = [
+    //   data.subsidiary_id,
+    //   data.subsidiary_bank_account_id,
+    //   data.account_type,
+    //   data.closed,
+    //   data.name,
+    //   data.code,
+    //   data.email,
+    //   hashedPassword,
+    //   data.mobile,
+    //   data.telephone,
+    //   data.fax,
+    //   data.website,
+    //   data.account_number,
+    //   data.credit_card,
+    //   data.address,
+    //   data.payment_types,
+    //   data.information,
+    //   data.contact_name,
+    //   data.background_color,
+    //   data.foreground_color,
+    //   data.agent_commission_type,
+    //   data.agent_commission,
+    //   data.admin_fees_type,
+    //   data.admin_fees,
+    //   data.account_fees_type,
+    //   data.account_fees,
+    //   data.has_booked_by,
+    //   data.fare_controller,
+    //   data.has_escort,
+    //   data.has_vat,
+    //   data.admin_fees_vat,
+    //   data.account_fees_vat,
+    //   data.has_order_number,
+    //   data.dispatch_customer_text,
+    //   data.confirmation_text,
+    //   data.arrival_text,
+    //   data.clear_job_text,
+    //   data.bank_information,
+    //   data.company_id,
+    // ];
+
+       // INSERT QUERY WITH VIAPOINT SMS
+    const accountQuery = `
+    INSERT INTO accounts (
+      subsidiary_id, subsidiary_bank_account_id, account_type, closed,
+      name, code, email, password, mobile, telephone, fax, website,
+      account_number, credit_card, address, payment_types, information,
+      contact_name, background_color, foreground_color,
+      agent_commission_type, agent_commission,
+      admin_fees_type, admin_fees,
+      account_fees_type, account_fees,
+      has_booked_by, fare_controller, has_escort, has_vat,
+      admin_fees_vat, account_fees_vat, has_order_number,
+      dispatch_customer_text, confirmation_text, arrival_text,
+      clear_job_text, bank_information, viapoint_sms, company_id
+    )
+    VALUES (
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
+      $13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,
+      $27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40
+    )
+    RETURNING *;
+  `;
+
+  const values = [
+  data.subsidiary_id,
+  data.subsidiary_bank_account_id,
+  data.account_type,
+  data.closed,
+  data.name,
+  data.code,
+  data.email,
+  hashedPassword,
+  data.mobile,
+  data.telephone,
+  data.fax,
+  data.website,
+  data.account_number,
+  data.credit_card,
+  data.address,
+  data.payment_types,
+  data.information,
+  data.contact_name,
+  data.background_color,
+  data.foreground_color,
+  data.agent_commission_type,
+  data.agent_commission,
+  data.admin_fees_type,
+  data.admin_fees,
+  data.account_fees_type,
+  data.account_fees,
+  data.has_booked_by,
+  data.fare_controller,
+  data.has_escort,
+  data.has_vat,
+  data.admin_fees_vat,
+  data.account_fees_vat,
+  data.has_order_number,
+  data.dispatch_customer_text,
+  data.confirmation_text,
+  data.arrival_text,
+  data.clear_job_text,
+  data.bank_information,
+  viapointSmsValue,
+  data.company_id,
+];
 
     const accountRes = await db.query(accountQuery, values);
     const account = accountRes.rows[0];
@@ -389,6 +461,10 @@ exports.updateAccountWithRelations = async (id, data) => {
     if (data.password) {
       hashedPassword = await bcrypt.hash(data.password, 10);
     }
+
+    if (data.viapoint_sms && typeof data.viapoint_sms === "object") {
+  data.viapoint_sms = JSON.stringify(data.viapoint_sms);
+}
 
     // --- Update main account fields dynamically ---
     const fields = [];
