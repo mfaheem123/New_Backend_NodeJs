@@ -424,28 +424,29 @@ exports.create = async (req, res) => {
 
     // 🔥 DRIVER CREATE AUDIT LOG
     try {
-      await AuditModel.createAuditLog({
-        type: "driver",
-        operation: "activity",
-        previous: [],
-        next: ["driver created"],
-        employee_id: req.user?.id || req.body.employee_id || null,
-        booking_id: null,
-        driver_id: fullDriver.id,
-        company_id: fullDriver.company_id || req.body.company_id || 1,
-      });
-    } catch (auditErr) {
-      console.error("❌ Driver Create Audit Error:", auditErr.message);
-    }
+await AuditModel.createAuditLog({
+type: "driver",
+operation: "activity",
+previous: [],
+next: ["driver created"],
+employee_id: req.user?.id || req.body.employee_id || null,
+booking_id: null,
+driver_id: fullDriver.id,
+company_id: fullDriver.company_id || req.body.company_id || 1,
+});
+} 
+catch (auditErr) {
+console.error("❌ Driver Create Audit Error:", auditErr.message);
+}
 
-    res.status(200).json({
-      status: true,
-      message: "Driver created successfully",
-      driver: fullDriver,
-    });
-  } catch (err) {
-    console.error("❌ Error creating driver:", err);
-    res.status(500).json({ status: false, error: err.message });
+res.status(200).json({
+status: true,
+message: "Driver created successfully",
+driver: fullDriver,
+});
+} catch (err) {
+console.error("❌ Error creating driver:", err);
+res.status(500).json({ status: false, error: err.message });
   }
 };
 
@@ -784,30 +785,31 @@ exports.update = async (req, res) => {
 
     if (next.length > 0) {
       try {
-        await AuditModel.createAuditLog({
-          type: "driver",
-          operation: "update",
-          previous,
-          next,
-          employee_id: req.user?.id || req.body.employee_id || null,
-          booking_id: null,
-          driver_id: Number(driverId),
-          company_id: updatedDriver.company_id || companyId || 1,
-        });
-      } catch (auditErr) {
-        console.error("❌ Driver Update Audit Error:", auditErr.message);
-      }
-    }
+await AuditModel.createAuditLog({
+type: "driver",
+operation: "update",
+previous,
+next,
+employee_id: req.user?.id || req.body.employee_id || null,
+booking_id: null,
+driver_id: Number(driverId),
+company_id: updatedDriver.company_id || companyId || 1,
+});
+} 
+catch (auditErr) {
+console.error("❌ Driver Update Audit Error:", auditErr.message);
+}
+}
 
-    res.status(200).json({
-      status: true,
-      message: "Driver updated successfully",
-      driver: updatedDriver,
-    });
-  } catch (err) {
-    console.error("❌ Error updating driver:", err);
-    res.status(500).json({ status: false, error: err.message });
-  }
+res.status(200).json({
+status: true,
+message: "Driver updated successfully",
+driver: updatedDriver,
+});
+} catch (err) {
+console.error("❌ Error updating driver:", err);
+res.status(500).json({ status: false, error: err.message });
+}
 };
 
 // ---------------------------------------------------------

@@ -361,27 +361,27 @@ async function updateViaPointTimestamp({
 // Helper: Booking Audit Log
 async function logBookingAudit({
   req,
-  bookingData,
-  bookingId,
-  driverId,
-  activityMessage,
+bookingData,
+bookingId,
+driverId,
+activityMessage,
 }) {
-  if (!activityMessage) return;
-  try {
-    await AuditModel.createAuditLog({
-      type: "booking",
-      operation: "activity",
-      previous: [],
-      next: [activityMessage],
-      employee_id: req.user?.id || bookingData.employee_id || null,
-      booking_id: bookingId,
-      driver_id: driverId || null,
-      company_id: bookingData.company_id || 1,
-    });
-  } catch (auditErr) {
-    console.error("❌ Audit Log Error on Status Update:", auditErr);
-  }
+if (!activityMessage) return;
+try {
+await AuditModel.createAuditLog({
+type: "booking",
+operation: "activity",
+previous: [],
+next: [activityMessage],
+employee_id: req.user?.id || bookingData.employee_id || null,
+booking_id: bookingId,
+driver_id: driverId || null,
+company_id: bookingData.company_id || 1,
+});
+} catch (auditErr) {
+console.error("❌ Audit Log Error on Status Update:", auditErr);
 }
+  }
 
 // ---------------------------------------------------------
 // CREATE BOOKINGS CONTROLLER
@@ -1282,6 +1282,22 @@ exports.updateBookingStatus = async (req, res) => {
           message: `Could not update via ${field}: ${result.reason}`,
         });
       }
+
+      // ✅ Booking status DB mein update karein (6 = arrived, 9 = pob)
+await updateBookingStatus(bookingId, Number(booking_status_id));
+
+// ✅ Driver state & sockets sync karein
+if (driverId) {
+  await syncDriverState(driverId);
+}
+try {
+  await notifyBookingStatusToCustomer(bookingId, Number(booking_status_id));
+  if (driverId) {
+    await notifyDriverBookingStatus(driverId);
+  }
+} catch (wsErr) {
+  console.error("❌ Socket Via Notify Error:", wsErr);
+}
 
       const viaLabel = `via #${result.viaIndex + 1} (index ${result.viaIndex})`;
       const viaActivity =

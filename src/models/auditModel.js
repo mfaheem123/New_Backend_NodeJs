@@ -49,33 +49,33 @@ class AuditModel {
     driver_id,
     company_id,
   }) {
-    const currentDate = new Date().toISOString().split("T")[0];
-    const currentTime = new Date().toTimeString().split(" ")[0];
+const currentDate = new Date().toISOString().split("T")[0];
+const currentTime = new Date().toTimeString().split(" ")[0];
 
-    const query = `
+const query = `
       INSERT INTO audits (type, date, time, operation, previous, next, employee_id, booking_id, driver_id, company_id)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
     `;
 
-    await pool.query(query, [
-      type || "booking",
-      currentDate,
-      currentTime,
-      operation,
-      JSON.stringify(previous || []),
-      JSON.stringify(next || []),
-      employee_id || null,
-      booking_id || null,
-      driver_id || null,
-      company_id || null,
-    ]);
-  }
+await pool.query(query, [
+type || "booking",
+currentDate,
+currentTime,
+operation,
+JSON.stringify(previous || []),
+JSON.stringify(next || []),
+employee_id || null,
+booking_id || null,
+driver_id || null,
+company_id || null,
+]);
+}
 
   // ---------------------------------------------------------
   // GET AUDITS BY DRIVER ID
   // ---------------------------------------------------------
-  static async getAuditsByDriverId(driverId, type = "driver") {
-    const query = `
+static async getAuditsByDriverId(driverId, type = "driver") {
+const query = `
       SELECT 
         a.id, 
         a.type, 

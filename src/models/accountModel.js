@@ -21,9 +21,9 @@ exports.createAccountWithRelations = async (data) => {
     }
 
     const viapointSmsValue =
-  data.viapoint_sms && typeof data.viapoint_sms === "object"
-    ? JSON.stringify(data.viapoint_sms)
-    : data.viapoint_sms;
+      data.viapoint_sms && typeof data.viapoint_sms === "object"
+        ? JSON.stringify(data.viapoint_sms)
+        : data.viapoint_sms;
 
     //INSERT QUERY WITHOUT VIA SMS
     // const accountQuery = `
@@ -90,7 +90,7 @@ exports.createAccountWithRelations = async (data) => {
     //   data.company_id,
     // ];
 
-       // INSERT QUERY WITH VIAPOINT SMS
+    // INSERT QUERY WITH VIAPOINT SMS
     const accountQuery = `
     INSERT INTO accounts (
       subsidiary_id, subsidiary_bank_account_id, account_type, closed,
@@ -113,48 +113,48 @@ exports.createAccountWithRelations = async (data) => {
     RETURNING *;
   `;
 
-  const values = [
-  data.subsidiary_id,
-  data.subsidiary_bank_account_id,
-  data.account_type,
-  data.closed,
-  data.name,
-  data.code,
-  data.email,
-  hashedPassword,
-  data.mobile,
-  data.telephone,
-  data.fax,
-  data.website,
-  data.account_number,
-  data.credit_card,
-  data.address,
-  data.payment_types,
-  data.information,
-  data.contact_name,
-  data.background_color,
-  data.foreground_color,
-  data.agent_commission_type,
-  data.agent_commission,
-  data.admin_fees_type,
-  data.admin_fees,
-  data.account_fees_type,
-  data.account_fees,
-  data.has_booked_by,
-  data.fare_controller,
-  data.has_escort,
-  data.has_vat,
-  data.admin_fees_vat,
-  data.account_fees_vat,
-  data.has_order_number,
-  data.dispatch_customer_text,
-  data.confirmation_text,
-  data.arrival_text,
-  data.clear_job_text,
-  data.bank_information,
-  viapointSmsValue,
-  data.company_id,
-];
+    const values = [
+      data.subsidiary_id,
+      data.subsidiary_bank_account_id,
+      data.account_type,
+      data.closed,
+      data.name,
+      data.code,
+      data.email,
+      hashedPassword,
+      data.mobile,
+      data.telephone,
+      data.fax,
+      data.website,
+      data.account_number,
+      data.credit_card,
+      data.address,
+      data.payment_types,
+      data.information,
+      data.contact_name,
+      data.background_color,
+      data.foreground_color,
+      data.agent_commission_type,
+      data.agent_commission,
+      data.admin_fees_type,
+      data.admin_fees,
+      data.account_fees_type,
+      data.account_fees,
+      data.has_booked_by,
+      data.fare_controller,
+      data.has_escort,
+      data.has_vat,
+      data.admin_fees_vat,
+      data.account_fees_vat,
+      data.has_order_number,
+      data.dispatch_customer_text,
+      data.confirmation_text,
+      data.arrival_text,
+      data.clear_job_text,
+      data.bank_information,
+      viapointSmsValue,
+      data.company_id,
+    ];
 
     const accountRes = await db.query(accountQuery, values);
     const account = accountRes.rows[0];
@@ -463,8 +463,8 @@ exports.updateAccountWithRelations = async (id, data) => {
     }
 
     if (data.viapoint_sms && typeof data.viapoint_sms === "object") {
-  data.viapoint_sms = JSON.stringify(data.viapoint_sms);
-}
+      data.viapoint_sms = JSON.stringify(data.viapoint_sms);
+    }
 
     // --- Update main account fields dynamically ---
     const fields = [];
@@ -501,21 +501,21 @@ exports.updateAccountWithRelations = async (id, data) => {
 
     // 🧩 Handle child tables only if they are included in payload
 
-    if (Array.isArray(data.web_logins)) {
-      await db.query("DELETE FROM web_logins WHERE account_id = $1", [id]);
-      for (const w of data.web_logins) {
-        const pass = w.password ? await bcrypt.hash(w.password, 10) : null;
-        await db.query(
+if (Array.isArray(data.web_logins)) {
+await db.query("DELETE FROM web_logins WHERE account_id = $1", [id]);
+for (const w of data.web_logins) {
+const pass = w.password ? await bcrypt.hash(w.password, 10) : null;
+await db.query(
           `INSERT INTO web_logins (account_id, account_number, username, password, mobile, telephone)
            VALUES ($1,$2,$3,$4,$5,$6)`,
-          [id, w.account_number, w.username, pass, w.mobile, w.telephone],
-        );
-      }
-    }
+[id, w.account_number, w.username, pass, w.mobile, w.telephone],
+);
+}
+}
 
-    if (Array.isArray(data.departments)) {
+if (Array.isArray(data.departments)) {
       await db.query("DELETE FROM departments WHERE account_id = $1", [id]);
-      for (const d of data.departments) {
+for (const d of data.departments) {
         await db.query(
           `INSERT INTO departments (account_id, name)
            VALUES ($1,$2)`,
@@ -565,10 +565,10 @@ exports.updateAccountWithRelations = async (id, data) => {
     const updatedAccount = await db.query(
       "SELECT * FROM accounts WHERE id = $1",
       [id],
-    );
-    return updatedAccount.rows[0];
-  } catch (err) {
-    await db.query("ROLLBACK");
+);
+return updatedAccount.rows[0];
+} catch (err) {
+await db.query("ROLLBACK");
     throw err;
   }
 };
