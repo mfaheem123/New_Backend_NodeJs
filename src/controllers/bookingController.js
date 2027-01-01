@@ -361,27 +361,27 @@ async function updateViaPointTimestamp({
 // Helper: Booking Audit Log
 async function logBookingAudit({
   req,
-bookingData,
-bookingId,
-driverId,
-activityMessage,
+  bookingData,
+  bookingId,
+  driverId,
+  activityMessage,
 }) {
-if (!activityMessage) return;
-try {
-await AuditModel.createAuditLog({
-type: "booking",
-operation: "activity",
-previous: [],
-next: [activityMessage],
-employee_id: req.user?.id || bookingData.employee_id || null,
-booking_id: bookingId,
-driver_id: driverId || null,
-company_id: bookingData.company_id || 1,
-});
-} catch (auditErr) {
-console.error("❌ Audit Log Error on Status Update:", auditErr);
-}
+  if (!activityMessage) return;
+  try {
+    await AuditModel.createAuditLog({
+      type: "booking",
+      operation: "activity",
+      previous: [],
+      next: [activityMessage],
+      employee_id: req.user?.id || bookingData.employee_id || null,
+      booking_id: bookingId,
+      driver_id: driverId || null,
+      company_id: bookingData.company_id || 1,
+    });
+  } catch (auditErr) {
+    console.error("❌ Audit Log Error on Status Update:", auditErr);
   }
+}
 
 // ---------------------------------------------------------
 // CREATE BOOKINGS CONTROLLER
@@ -1190,46 +1190,46 @@ exports.deleteMultipleBookings = async (req, res) => {
 // ---------------------------------------------------------
 exports.updateBookingStatus = async (req, res) => {
   try {
-    const bookingId = parseInt(req.params.id, 10);
-    const {
-      booking_status_id,
-      driver_web_complete,
-      via_index,
-      via_timestamp,
-      update_via_only,
-    } = req.body;
+const bookingId = parseInt(req.params.id, 10);
+const {
+booking_status_id,
+driver_web_complete,
+via_index,
+via_timestamp,
+update_via_only,
+} = req.body;
 
-    console.log(
-      "🚀 INCOMING UPDATE BOOKING STATUS BODY:",
-      JSON.stringify(req.body, null, 2),
-    );
+console.log(
+"🚀 INCOMING UPDATE BOOKING STATUS BODY:",
+JSON.stringify(req.body, null, 2),
+);
 
-    if (Number.isNaN(bookingId)) {
-      return res.status(400).json({
-        status: false,
-        message: "Invalid booking id",
-      });
-    }
+if (Number.isNaN(bookingId)) {
+return res.status(400).json({
+status: false,
+message: "Invalid booking id",
+});
+}
 
-    if (!booking_status_id) {
-      return res.status(400).json({
-        status: false,
-        message: "booking_status_id is required",
-      });
-    }
+if (!booking_status_id) {
+return res.status(400).json({
+status: false,
+message: "booking_status_id is required",
+});
+}
 
-    const booking = await findBookingById(bookingId);
-    console.log("Booking Details: ", booking.rows[0]);
-    if (booking.rowCount === 0) {
-      return res.status(404).json({
-        status: false,
-        message: "Booking not found",
-      });
-    }
+const booking = await findBookingById(bookingId);
+console.log("Booking Details: ", booking.rows[0]);
+if (booking.rowCount === 0) {
+return res.status(404).json({
+status: false,
+message: "Booking not found",
+});
+}
 
-    const bookingData = booking.rows[0];
-    const driverId = bookingData.driver_id;
-    const customerId = bookingData.customer_id;
+const bookingData = booking.rows[0];
+const driverId = bookingData.driver_id;
+const customerId = bookingData.customer_id;
     const booking_source = bookingData.booking_source;
     console.log("Booking Source: ", booking_source);
 
@@ -1244,26 +1244,26 @@ exports.updateBookingStatus = async (req, res) => {
     // VIA-ONLY ARRIVED (6) YA POB (9) UPDATE
     // =========================================================
     if (
-      update_via_only &&
-      (booking_status_id == 6 || booking_status_id == 9)
+update_via_only &&
+(booking_status_id == 6 || booking_status_id == 9)
     ) {
-      if (!hasViaPoints) {
-        return res.status(400).json({
-          status: false,
-          message: "Booking has no via points to update",
-        });
-      }
+if (!hasViaPoints) {
+return res.status(400).json({
+status: false,
+message: "Booking has no via points to update",
+});
+}
 
-      const field = booking_status_id == 6 ? "arrived" : "passenger_on_board";
-      const parsedIndex =
-        via_index !== undefined && via_index !== null && via_index !== ""
-          ? Number(via_index)
-          : undefined;
+const field = booking_status_id == 6 ? "arrived" : "passenger_on_board";
+const parsedIndex =
+via_index !== undefined && via_index !== null && via_index !== ""
+? Number(via_index)
+: undefined;
 
-      if (parsedIndex !== undefined && Number.isNaN(parsedIndex)) {
-        return res.status(400).json({
-          status: false,
-          message: "Invalid via_index",
+if (parsedIndex !== undefined && Number.isNaN(parsedIndex)) {
+return res.status(400).json({
+status: false,
+message: "Invalid via_index",
         });
       }
 
@@ -1284,20 +1284,20 @@ exports.updateBookingStatus = async (req, res) => {
       }
 
       // ✅ Booking status DB mein update karein (6 = arrived, 9 = pob)
-await updateBookingStatus(bookingId, Number(booking_status_id));
+      await updateBookingStatus(bookingId, Number(booking_status_id));
 
-// ✅ Driver state & sockets sync karein
-if (driverId) {
-  await syncDriverState(driverId);
-}
-try {
-  await notifyBookingStatusToCustomer(bookingId, Number(booking_status_id));
-  if (driverId) {
-    await notifyDriverBookingStatus(driverId);
-  }
-} catch (wsErr) {
-  console.error("❌ Socket Via Notify Error:", wsErr);
-}
+      // ✅ Driver state & sockets sync karein
+      if (driverId) {
+        await syncDriverState(driverId);
+      }
+      try {
+        await notifyBookingStatusToCustomer(bookingId, Number(booking_status_id));
+        if (driverId) {
+          await notifyDriverBookingStatus(driverId);
+        }
+      } catch (wsErr) {
+        console.error("❌ Socket Via Notify Error:", wsErr);
+      }
 
       const viaLabel = `via #${result.viaIndex + 1} (index ${result.viaIndex})`;
       const viaActivity =
@@ -1489,20 +1489,20 @@ try {
     // =========================================================
     let activityMessage = "";
 
-    if (booking_status_id == 15) {
-      activityMessage = "driver accepted the booking";
-    } else if (booking_status_id == 3) {
-      activityMessage = "driver on route";
+if (booking_status_id == 15) {
+activityMessage = "driver accepted the booking";
+} else if (booking_status_id == 3) {
+activityMessage = "driver on route";
     } else if (booking_status_id == 6) {
-      activityMessage = viaArrivedResult?.updated
-        ? `driver arrived at booking (via #${viaArrivedResult.viaIndex + 1}, index ${viaArrivedResult.viaIndex})`
-        : "driver arrived at booking";
-    } else if (booking_status_id == 11) {
-      activityMessage = "driver completed the booking";
-    } else if (booking_status_id == 5) {
-      activityMessage = "driver rejected the booking";
-    } else if (booking_status_id == 4) {
-      activityMessage = "driver missed the booking";
+activityMessage = viaArrivedResult?.updated
+? `driver arrived at booking (via #${viaArrivedResult.viaIndex + 1}, index ${viaArrivedResult.viaIndex})`
+: "driver arrived at booking";
+} else if (booking_status_id == 11) {
+activityMessage = "driver completed the booking";
+} else if (booking_status_id == 5) {
+activityMessage = "driver rejected the booking";
+} else if (booking_status_id == 4) {
+activityMessage = "driver missed the booking";
     } else if (booking_status_id == 7) {
       activityMessage = "booking marked as no show";
     } else if (booking_status_id == 9) {

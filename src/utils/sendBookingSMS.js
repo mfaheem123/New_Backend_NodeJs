@@ -5,13 +5,13 @@ const accountModel = require("../models/accountModel");
 
 // Helper: Build Viapoints String
 const buildViapointsStr = (viapoints) => {
-if (Array.isArray(viapoints)) {
-return viapoints.map((v) => ` via ${v.viapoint}`).join("");
-}
-if (typeof viapoints === "string" && viapoints.trim()) {
-return ` via ${viapoints}`;
-}
-return "";
+  if (Array.isArray(viapoints)) {
+    return viapoints.map((v) => ` via ${v.viapoint}`).join("");
+  }
+  if (typeof viapoints === "string" && viapoints.trim()) {
+    return ` via ${viapoints}`;
+  }
+  return "";
 };
 
 // Helper: Get Multi Reservation Date Range
@@ -47,62 +47,62 @@ const getMultiReservationDateRange = (clean) => {
 
 // Helper: Send Driver Assigned SMS
 const sendDriverAssignedSMS = async (clean, companyId) => {
-if (!clean.driver_id) return;
+  if (!clean.driver_id) return;
 
-let subsidiaryEmail = "";
-if (clean.subsidiary_id) {
-const subsidiary = await subsidiaryModel.getById(clean.subsidiary_id);
-subsidiaryEmail = subsidiary?.email || "";
-}
+  let subsidiaryEmail = "";
+  if (clean.subsidiary_id) {
+    const subsidiary = await subsidiaryModel.getById(clean.subsidiary_id);
+    subsidiaryEmail = subsidiary?.email || "";
+  }
 
-const template3Data = {
-company_name: clean.subsidiary?.name ?? "",
-company_telephone: clean.subsidiary?.telephone_number ?? "",
-company_email: subsidiaryEmail,
-vehicle_type: clean.vehicle_type?.name ?? "",
-vehicle_color: clean.driver?.vehicle?.color ?? "",
-vehicle_make: clean.driver?.vehicle?.make ?? "",
-vehicle_model: clean.driver?.vehicle?.model ?? "",
-vehicle_number: clean.driver?.vehicle?.vehicle_number ?? "",
-driver_name: clean.driver?.name ?? "",
-};
+  const template3Data = {
+    company_name: clean.subsidiary?.name ?? "",
+    company_telephone: clean.subsidiary?.telephone_number ?? "",
+    company_email: subsidiaryEmail,
+    vehicle_type: clean.vehicle_type?.name ?? "",
+    vehicle_color: clean.driver?.vehicle?.color ?? "",
+    vehicle_make: clean.driver?.vehicle?.make ?? "",
+    vehicle_model: clean.driver?.vehicle?.model ?? "",
+    vehicle_number: clean.driver?.vehicle?.vehicle_number ?? "",
+    driver_name: clean.driver?.name ?? "",
+  };
 
-await sendSMSWithTemplate({
-company_id: companyId,
-template_name: "Customer Dispatch", // ✅ Company ke mutabiq dynamic (e.g. 3 ya 28)
-mobile: clean.mobile,
-port: 5,
-data: template3Data,
-});
+  await sendSMSWithTemplate({
+    company_id: companyId,
+    template_name: "Customer Dispatch", // ✅ Company ke mutabiq dynamic (e.g. 3 ya 28)
+    mobile: clean.mobile,
+    port: 5,
+    data: template3Data,
+  });
 };
 
 // Helper: Parse Viapoints
 function parseViaPoints(viapoints) {
-if (!viapoints) return [];
-if (Array.isArray(viapoints)) return viapoints;
-if (typeof viapoints === "string") {
-try {
-const parsed = JSON.parse(viapoints);
-return Array.isArray(parsed) ? parsed : [];
-} catch {
-return [];
-}
-}
-return [];
+  if (!viapoints) return [];
+  if (Array.isArray(viapoints)) return viapoints;
+  if (typeof viapoints === "string") {
+    try {
+      const parsed = JSON.parse(viapoints);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
 }
 
 // Helper: Parse Via SMS Config
 function parseViaSmsConfig(viapointSms) {
-if (!viapointSms) return null;
-if (typeof viapointSms === "object") return viapointSms;
-if (typeof viapointSms === "string") {
-try {
-return JSON.parse(viapointSms);
-} catch {
-return null;
-}
-}
-return null;
+  if (!viapointSms) return null;
+  if (typeof viapointSms === "object") return viapointSms;
+  if (typeof viapointSms === "string") {
+    try {
+      return JSON.parse(viapointSms);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 // Helper: Check if Via Arrival SMS is Allowed
@@ -253,32 +253,32 @@ const sendBookingSMS = async (clean) => {
     }
 
     // 3. Multi Booking (Status 1/2, Quotation = false, Type = 2)
-if (isStatus1or2 && clean.quotation === false && isType2) {
-console.log("Company ID for SMS Logging: ", companyId);
-await sendSMSWithTemplate({
-company_id: companyId,
-template_name: "MultiBooking Confirmation Message", // ✅ Company 1 -> 20, Company 3 -> 39
-mobile: clean.mobile,
-port: 5,
-data: baseBookingData,
-});
+    if (isStatus1or2 && clean.quotation === false && isType2) {
+      console.log("Company ID for SMS Logging: ", companyId);
+      await sendSMSWithTemplate({
+        company_id: companyId,
+        template_name: "MultiBooking Confirmation Message", // ✅ Company 1 -> 20, Company 3 -> 39
+        mobile: clean.mobile,
+        port: 5,
+        data: baseBookingData,
+      });
 
-await sendDriverAssignedSMS(clean, companyId);
-}
+      await sendDriverAssignedSMS(clean, companyId);
+    }
 
     // 4. Driver Arrived (Status = 6)
-if (clean.booking_status_id === 6 && clean.driver_id) {
-await sendSMSWithTemplate({
-company_id: companyId,
-template_name: "Normal Arrival", // ✅ Company 1 -> 4, Company 3 -> 25
-mobile: clean.mobile,
-port: 5,
-data: {
-vehicle_type:
-clean.vehicle_type_name ?? clean.vehicle_type?.name ?? "",
-},
-});
-}
+    if (clean.booking_status_id === 6 && clean.driver_id) {
+      await sendSMSWithTemplate({
+        company_id: companyId,
+        template_name: "Normal Arrival", // ✅ Company 1 -> 4, Company 3 -> 25
+        mobile: clean.mobile,
+        port: 5,
+        data: {
+          vehicle_type:
+            clean.vehicle_type_name ?? clean.vehicle_type?.name ?? "",
+        },
+      });
+    }
   } catch (error) {
     console.error("❌ SMS Sending Error:", error);
   }

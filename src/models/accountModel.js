@@ -501,21 +501,21 @@ exports.updateAccountWithRelations = async (id, data) => {
 
     // 🧩 Handle child tables only if they are included in payload
 
-if (Array.isArray(data.web_logins)) {
-await db.query("DELETE FROM web_logins WHERE account_id = $1", [id]);
-for (const w of data.web_logins) {
-const pass = w.password ? await bcrypt.hash(w.password, 10) : null;
-await db.query(
+    if (Array.isArray(data.web_logins)) {
+      await db.query("DELETE FROM web_logins WHERE account_id = $1", [id]);
+      for (const w of data.web_logins) {
+        const pass = w.password ? await bcrypt.hash(w.password, 10) : null;
+        await db.query(
           `INSERT INTO web_logins (account_id, account_number, username, password, mobile, telephone)
            VALUES ($1,$2,$3,$4,$5,$6)`,
-[id, w.account_number, w.username, pass, w.mobile, w.telephone],
-);
-}
-}
+          [id, w.account_number, w.username, pass, w.mobile, w.telephone],
+        );
+      }
+    }
 
-if (Array.isArray(data.departments)) {
+    if (Array.isArray(data.departments)) {
       await db.query("DELETE FROM departments WHERE account_id = $1", [id]);
-for (const d of data.departments) {
+      for (const d of data.departments) {
         await db.query(
           `INSERT INTO departments (account_id, name)
            VALUES ($1,$2)`,
@@ -565,10 +565,10 @@ for (const d of data.departments) {
     const updatedAccount = await db.query(
       "SELECT * FROM accounts WHERE id = $1",
       [id],
-);
-return updatedAccount.rows[0];
-} catch (err) {
-await db.query("ROLLBACK");
+    );
+    return updatedAccount.rows[0];
+  } catch (err) {
+    await db.query("ROLLBACK");
     throw err;
   }
 };
